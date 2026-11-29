@@ -56,11 +56,12 @@ jobs:
           androidExportType: androidPackage
           androidVersionCode: ${{ github.run_number }}
           customParameters: -versionName ${{ steps.ver.outputs.name }}
-          # permanent signing key (optional: without these secrets the APK is debug-signed)
-          androidKeystoreName: golemforge.keystore
+          # one permanent signing key, so every update installs over the previous version.
+          # Until the two keystore secrets are added, the build falls back to a debug key.
+          androidKeystoreName: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'golemforge.keystore' || '' }}
           androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          androidKeyaliasName: golemforge
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'golemforge' || '' }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           versioning: None
 
