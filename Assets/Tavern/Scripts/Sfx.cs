@@ -29,9 +29,9 @@ namespace Tavern
                 pool[i] = s;
             }
             BuildAll();
-            fire = Loop("fire", 0.25f);
-            crowd = Loop("crowd", 0.1f);
-            lute = Loop("lute", 0.22f);
+            fire = Loop("fire", 0.09f);
+            crowd = Loop("crowd", 0.05f);
+            lute = Loop("lute", 0.2f);
         }
 
         AudioSource Loop(string clip, float vol)
@@ -61,15 +61,24 @@ namespace Tavern
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            crowd.volume = Mathf.MoveTowards(crowd.volume, 0.05f + crowdLevel * 0.22f, dt * 0.2f);
+            crowd.volume = Mathf.MoveTowards(crowd.volume, 0.03f + crowdLevel * 0.08f, dt * 0.2f);
         }
 
         float N() => (float)(rng.NextDouble() * 2.0 - 1.0);
         static float Env(float t, float a, float decay) => (t < a ? t / a : 1f) * Mathf.Exp(-Mathf.Max(0f, t - a) * decay);
 
-        void Store(string name, float[] d)
+        void Store(string name, float[] d, bool loop = false)
         {
-            for (int i = 0; i < d.Length; i++) d[i] = Mathf.Clamp(d[i], -1f, 1f);
+            // normalise instead of hard clipping (clipping is what crackles), and fade the edges so nothing clicks
+            float peak = 0f;
+            for (int i = 0; i < d.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(d[i]));
+            if (peak > 0.85f) { float k = 0.85f / peak; for (int i = 0; i < d.Length; i++) d[i] *= k; }
+            if (!loop)
+            {
+                int fi = Mathf.Min(d.Length / 4, 96), fo = Mathf.Min(d.Length / 4, 600);
+                for (int i = 0; i < fi; i++) d[i] *= i / (float)fi;
+                for (int i = 0; i < fo; i++) d[d.Length - 1 - i] *= i / (float)fo;
+            }
             var clip = AudioClip.Create(name, d.Length, 1, SR, false);
             clip.SetData(d, 0);
             clips[name] = clip;
@@ -85,12 +94,7 @@ namespace Tavern
             Array.Copy(raw, d, n);
             if (loop)
                 for (int i = 0; i < extra; i++) { float k = i / (float)extra; d[i] = d[i] * k + raw[n + i] * (1f - k); }
-            else
-            {
-                int fo = Mathf.Min(n, 300);
-                for (int i = 0; i < fo; i++) d[n - 1 - i] *= i / (float)fo;
-            }
-            Store(name, d);
+            Store(name, d, loop);
         }
 
         /// <summary>Karplus-Strong plucked string, mixed into buf at a sample offset.</summary>
@@ -98,7 +102,8 @@ namespace Tavern
         {
             int p = Mathf.Max(2, Mathf.RoundToInt(SR / freq));
             var ring = new float[p];
-            for (int i = 0; i < p; i++) ring[i] = N();
+            float sm = 0f;
+            for (int i = 0; i < p; i++) { sm += (N() - sm) * 0.5f; ring[i] = sm * 1.6f; }
             int len = Mathf.Min(buf.Length - at, SR * 2);
             int idx = 0;
             for (int i = 0; i < len; i++)
@@ -185,19 +190,22 @@ namespace Tavern
             });
 
             // ---- loops ----
-            float lp = 0f;
+            float lp = 0f, lp2 = 0f, crack = 0f, cf = 0f;
             Synth("fire", 6f, t =>
             {
-                lp += (N() - lp) * 0.05f;
-                float crack = rng.NextDouble() < 0.0006 ? N() * 2f : 0f;
-                return lp * 0.9f + crack * 0.4f;
+                lp += (N() - lp) * 0.03f;
+                lp2 += (lp - lp2) * 0.05f;
+                if (crack < 0.01f && rng.NextDouble() < 0.00012) crack = 0.25f + (float)rng.NextDouble() * 0.25f;
+                crack *= 0.9985f;
+                cf += (N() - cf) * 0.35f;
+                return lp2 * 2.2f + cf * crack * 0.5f;
             }, true);
 
             float c1 = 0f, c2 = 0f;
             Synth("crowd", 8f, t =>
             {
-                c1 += (N() - c1) * 0.08f;
-                c2 += (c1 - c2) * 0.1f;
+                c1 += (N() - c1) * 0.04f;
+                c2 += (c1 - c2) * 0.06f;
                 float mod = 0.6f + 0.4f * Mathf.Sin(TAU * 0.7f * t) * Mathf.Sin(TAU * 1.9f * t + 1f);
                 float voice = Mathf.Sin(TAU * (160 + 40 * Mathf.Sin(TAU * 0.5f * t)) * t) * 0.15f * Mathf.Max(0, Mathf.Sin(TAU * 0.33f * t));
                 return (c2 * 2.5f + voice) * mod;
@@ -227,7 +235,7 @@ namespace Tavern
                         int mi = (b % 2) * 8 + st;
                         if (b >= 4 && melody[mi] > 0) Pluck(d, at, melody[mi], 0.22f, 0.996f);
                     }
-                Store("lute", d);
+                Store("lute", d, true);
             }
         }
     }
