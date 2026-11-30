@@ -41,14 +41,14 @@ namespace Tavern
         public float restXp;     // XP per second for a hero resting here
         public static readonly RoomTier[] All =
         {
-            new RoomTier { name = "Straw Cot",   minLvl = 1,  maxLvl = 3,  rent = 0.3,  cost = 0, restXp = 0.05f },
-            new RoomTier { name = "Plain Room",  minLvl = 3,  maxLvl = 8,  rent = 1.5,  cost = 400, restXp = 0.25f },
-            new RoomTier { name = "Cozy Room",   minLvl = 7,  maxLvl = 15, rent = 8,    cost = 6000, restXp = 1f },
-            new RoomTier { name = "Royal Suite", minLvl = 13, maxLvl = 25, rent = 45,   cost = 90000, restXp = 3.5f },
+            new RoomTier { name = "Straw Cot",   minLvl = 1,  maxLvl = 3,  rent = 0.15, cost = 0, restXp = 0.05f },
+            new RoomTier { name = "Plain Room",  minLvl = 3,  maxLvl = 8,  rent = 0.8,  cost = 800, restXp = 0.25f },
+            new RoomTier { name = "Cozy Room",   minLvl = 7,  maxLvl = 15, rent = 4,    cost = 15000, restXp = 1f },
+            new RoomTier { name = "Royal Suite", minLvl = 13, maxLvl = 25, rent = 20,   cost = 220000, restXp = 3.5f },
         };
         public const int Slots = 6;
         /// <summary>Cost to build guest room slot i (as a straw cot).</summary>
-        public static readonly double[] BuildCost = { 0, 150, 1200, 9000, 60000, 400000 };
+        public static readonly double[] BuildCost = { 0, 300, 2500, 20000, 140000, 900000 };
         public static double SlotFactor(int slot) => 1.0 + slot * 0.6;
     }
 
@@ -62,13 +62,20 @@ namespace Tavern
         public HeroClass favored;
         public bool boss;
         public string win, lose;  // story lines; {0} = a hero's name
+        public int rarityBoost;
+        public int forceRarity = -1;
+        public string tag = "";   // bounty modifier / dungeon floor label
+
+        public QuestDef Clone() => (QuestDef)MemberwiseClone();
     }
 
     public class Region
     {
         public string name, sub;
         public Color ground, grass, sky, skyLow, roof;
-        public bool snow;
+        public int biome;          // 0 forest, 1 snow, 2 desert, 3 moor
+        public bool snow => biome == 1;
+        public string dungeon;
         public QuestDef[] quests;
         public double goldMul = 1;
     }
@@ -79,7 +86,7 @@ namespace Tavern
         {
             new Region
             {
-                name = "Forest Crossroads", sub = "Where the old roads meet", goldMul = 1,
+                name = "Forest Crossroads", sub = "Where the old roads meet", goldMul = 1, dungeon = "The Old Barrow",
                 ground = Pal.H("5E8F3A"), grass = Pal.H("6FA344"), sky = Pal.H("2B3A67"), skyLow = Pal.H("E8946B"), roof = Pal.H("8E3B2E"),
                 quests = new[]
                 {
@@ -107,7 +114,7 @@ namespace Tavern
             },
             new Region
             {
-                name = "Mountain Pass", sub = "Dwarves, cold and avalanches", goldMul = 6, snow = true,
+                name = "Mountain Pass", sub = "Dwarves, cold and avalanches", goldMul = 6, biome = 1, dungeon = "The Deep Mine",
                 ground = Pal.H("DDE6EE"), grass = Pal.H("B9C9D6"), sky = Pal.H("1F2E4F"), skyLow = Pal.H("9FB8D9"), roof = Pal.H("4A5E7A"),
                 quests = new[]
                 {
@@ -131,6 +138,62 @@ namespace Tavern
                       "{0} shattered the lich's phylactery of ice.", "The cold crept into their bones."),
                     Q("m10", "Father of Avalanches", "The great white dragon of the peaks.", 28800, 3300, 400000, 9000, HeroClass.Warrior,
                       "{0} rode the avalanche down the dragon's back. Legends are made of less!", "The mountain roared, and the dragon roared louder.", true),
+                },
+            },
+            new Region
+            {
+                name = "Desert Oasis", sub = "Caravans, sandstorms and buried tombs", goldMul = 36, biome = 2, dungeon = "The Sunken Tomb",
+                ground = Pal.H("E3C27A"), grass = Pal.H("D4AE62"), sky = Pal.H("3A2A5E"), skyLow = Pal.H("F2A65A"), roof = Pal.H("C9733A"),
+                quests = new[]
+                {
+                    Q("d1", "Scorpion Nest", "Scorpions are hiding in the caravan's crates.", 300, 200, 1500, 110, HeroClass.Warrior,
+                      "{0} stomped the last scorpion and only got stung twice.", "The scorpions had friends. Many friends."),
+                    Q("d2", "Lost in the Dunes", "A water carrier never came back.", 600, 400, 4000, 230, HeroClass.Ranger,
+                      "{0} read the stars and led everyone back to the oasis.", "Every dune looked the same."),
+                    Q("d3", "The Sand Bandits", "Riders on fast camels raid the wells.", 1200, 720, 9000, 420, HeroClass.Ranger,
+                      "{0} shot the bandit chief's turban clean off his head.", "The bandits vanished into a sandstorm with our gold."),
+                    Q("d4", "Mirage Djinn", "A djinn is granting very bad wishes.", 1800, 1100, 19000, 700, HeroClass.Mage,
+                      "{0} wished the djinn back into its lamp.", "{0} wished for water. It rained sand for an hour."),
+                    Q("d5", "The Sandworm", "The ground shakes near the old road.", 3600, 1700, 42000, 1250, HeroClass.Warrior,
+                      "{0} rode the sandworm until it gave up.", "The sandworm swallowed the road, and nearly them."),
+                    Q("d6", "Tomb of the Sun King", "A royal tomb opened in the storm.", 5400, 2600, 90000, 2100, HeroClass.Mage,
+                      "{0} solved the sun puzzle and the treasure door opened.", "The mummies did not like visitors."),
+                    Q("d7", "Glass Canyon Harpies", "Harpies nest in the glass canyon.", 7200, 3800, 180000, 3200, HeroClass.Ranger,
+                      "{0} brought down the harpies one arrow at a time.", "The glass walls blinded them."),
+                    Q("d8", "The Brass Golem", "An ancient golem guards the oasis spring.", 10800, 5500, 380000, 5000, HeroClass.Warrior,
+                      "{0} found the off switch. It was behind the ear.", "Brass fists are very hard."),
+                    Q("d9", "Queen of Asps", "The serpent queen rules the ruined city.", 18000, 8000, 850000, 8000, HeroClass.Ranger,
+                      "{0} won the staring contest with the serpent queen.", "Her gaze turned their legs to stone, briefly."),
+                    Q("d10", "The Storm Phoenix", "A firebird born from the great sandstorm.", 28800, 11500, 2500000, 14000, HeroClass.Mage,
+                      "{0} doused the phoenix in the oasis. The storm finally ended!", "The phoenix rose again, and again, and again.", true),
+                },
+            },
+            new Region
+            {
+                name = "Haunted Moor", sub = "Undead guests and night quests", goldMul = 200, biome = 3, dungeon = "The Crypt of Ash",
+                ground = Pal.H("4E5A4A"), grass = Pal.H("5C6B55"), sky = Pal.H("141A2E"), skyLow = Pal.H("6E5A8A"), roof = Pal.H("3E3550"),
+                quests = new[]
+                {
+                    Q("h1", "Restless Graves", "The dead in the churchyard are getting up.", 300, 650, 8000, 200, HeroClass.Warrior,
+                      "{0} tucked every skeleton back into bed.", "There were more graves than they counted."),
+                    Q("h2", "Will-o'-the-Wisps", "Lights lure travellers into the bog.", 600, 1300, 20000, 420, HeroClass.Mage,
+                      "{0} caught a wisp in a jar. It's our new lantern.", "They followed the lights. Wet boots for days."),
+                    Q("h3", "The Barghest", "A black dog with burning eyes stalks the road.", 1200, 2300, 45000, 760, HeroClass.Ranger,
+                      "{0} tracked the barghest by its smoking pawprints.", "The howling still echoes in their ears."),
+                    Q("h4", "Banshee's Lament", "Her wail shatters windows for miles.", 1800, 3600, 95000, 1250, HeroClass.Mage,
+                      "{0} sang louder than the banshee. She left in a huff.", "Everyone is still a little deaf."),
+                    Q("h5", "Ghoul Warren", "Ghouls dig under the old abbey.", 3600, 5500, 210000, 2200, HeroClass.Warrior,
+                      "{0} sealed the ghoul tunnels with holy water and rocks.", "The tunnels went on forever."),
+                    Q("h6", "The Headless Rider", "A rider without a head gallops at midnight.", 5400, 8200, 450000, 3700, HeroClass.Ranger,
+                      "{0} found the head. The rider was very grateful.", "Hooves in the fog, then nothing."),
+                    Q("h7", "Vampire Count", "A count throws parties nobody leaves.", 7200, 12000, 950000, 5600, HeroClass.Mage,
+                      "{0} opened the curtains at dawn. Party over.", "They stayed for the party. Bitten, not killed."),
+                    Q("h8", "The Bone Colossus", "A giant made of a thousand skeletons.", 10800, 17500, 2000000, 8500, HeroClass.Warrior,
+                      "{0} pulled out the one bone holding it together.", "The colossus stepped on the plan."),
+                    Q("h9", "Witch Coven", "Thirteen witches meet on the stone circle.", 18000, 25000, 4500000, 13000, HeroClass.Mage,
+                      "{0} broke the circle and the coven scattered like crows.", "Thirteen curses at once."),
+                    Q("h10", "The Lich King of Ash", "The master of the moor rises from the crypt.", 28800, 36000, 14000000, 22000, HeroClass.Warrior,
+                      "{0} shattered the Lich King's crown. Dawn came to the moor at last!", "The Lich King laughed and the dead marched on.", true),
                 },
             },
         };
@@ -163,25 +226,6 @@ namespace Tavern
             }
             string[] w = { "of the Vale", "Stormborn", "Ashford", "Thistlewood", "Redcloak", "Blackbriar", "of Elmsworth", "Greymantle" };
             return w[Mathf.Abs(seed) % w.Length];
-        }
-    }
-
-    public static class Loot
-    {
-        static readonly string[] Warrior = { "Rusty Sword", "Iron Axe", "Steel Longsword", "Knight's Mace", "Runed Greatsword", "Dragonbone Blade" };
-        static readonly string[] Ranger = { "Hunting Bow", "Yew Longbow", "Elven Bow", "Thornshot Bow", "Windstring Bow", "Starfall Bow" };
-        static readonly string[] Mage = { "Oak Wand", "Ember Staff", "Crystal Rod", "Moonsilver Staff", "Staff of Tides", "Archmage's Focus" };
-        static readonly string[] Rarity = { "", "Fine ", "Superb ", "Legendary " };
-
-        /// <summary>Gear power grows with quest difficulty.</summary>
-        public static int Power(QuestDef q, System.Random r) => Mathf.Max(2, Mathf.RoundToInt((float)(q.power * (0.05 + r.NextDouble() * 0.08))));
-
-        public static string ItemName(HeroClass c, int power, System.Random r)
-        {
-            var list = c == HeroClass.Warrior ? Warrior : c == HeroClass.Ranger ? Ranger : Mage;
-            int tier = Mathf.Clamp(Mathf.FloorToInt(Mathf.Log(Mathf.Max(1, power) / 2f, 2.2f)), 0, list.Length - 1);
-            int rar = r.NextDouble() < 0.08 ? 3 : r.NextDouble() < 0.2 ? 2 : r.NextDouble() < 0.45 ? 1 : 0;
-            return Rarity[rar] + list[tier];
         }
     }
 }

@@ -15,11 +15,14 @@ namespace Tavern
         public int gear;            // gear power
         public string gearName = "";
         public int room = -1;       // guest room slot the hero lives in
-        public int status;          // 0 = home, 1 = on a quest, 2 = wounded
+        public int status;          // 0 = home, 1 = on a quest, 2 = wounded, 3 = busy (escorting a guest)
         public double woundedUntil;
         public int look;            // seed for colours / face
         public int quests, wins;
         public float rest;          // fractional rest XP
+        public int[] skills = { -1, -1, -1, -1, -1 };
+        public double busyUntil;    // status 3: escorting a guest
+        public string busyWhat = "";
 
         public string Name => first + " " + epithet;
         public bool Home => status == 0;
@@ -34,6 +37,22 @@ namespace Tavern
         public int seed;
         public int meal;            // meal tier eaten before leaving (0 = none)
         public bool walkedIn;       // the party has walked back in the door (just visual)
+        public int kind;            // 0 quest, 1 daily bounty, 2 dungeon expedition
+        public int floor = 1;       // dungeon floor
+        public double pileGold;     // dungeon loot so far
+        public List<Item> pile = new List<Item>();
+        public int xpSoFar;
+        public bool waiting;        // dungeon: floor cleared, waiting for "deeper or home"
+    }
+
+    [Serializable]
+    public class Request
+    {
+        public int kind;            // 0 meals, 1 escort, 2 trophy, 3 fine dining, 4 tab
+        public string who = "", text = "";
+        public int need, cls = -1, level, quest, winsAt;
+        public double gold, expires, cost;
+        public int scrap, item;     // item: rarity of the reward item + 1 (0 = none)
     }
 
     [Serializable]
@@ -65,6 +84,24 @@ namespace Tavern
         public int tut;              // tutorial step
         public int legendWins;       // bosses defeated over all runs
         public double taps;
+
+        // ---- 0.2.0 ----
+        public List<Item> items = new List<Item>();
+        public int nextItem = 1, scrap, smith, bard;
+        public List<Hero> candidates = new List<Hero>();
+        public double nextCandidate;
+        public List<Request> requests = new List<Request>();
+        public double nextRequest, nextEvent;
+        public double buffMul = 1, buffUntil;
+        public string buffName = "";
+        public double merchantUntil, merchantNext;
+        public List<Item> shop = new List<Item>();
+        public int bountyDay;
+        public int[] bountyQuest = new int[3], bountyMod = new int[3];
+        public int bountyDone;
+        public int deepest;
+        public List<string> legends = new List<string>();
+        public int migrated;
 
         const string Key = "tavern_save_v1";
 
@@ -98,6 +135,30 @@ namespace Tavern
             if (fallen == null) fallen = new List<Fallen>();
             if (active == null) active = new List<ActiveQuest>();
             if (bar < 1) bar = 1;
+            if (items == null) items = new List<Item>();
+            if (candidates == null) candidates = new List<Hero>();
+            if (requests == null) requests = new List<Request>();
+            if (shop == null) shop = new List<Item>();
+            if (legends == null) legends = new List<string>();
+            if (bountyQuest == null || bountyQuest.Length != 3) bountyQuest = new int[3];
+            if (bountyMod == null || bountyMod.Length != 3) bountyMod = new int[3];
+            if (nextItem < 1) nextItem = 1;
+            foreach (var h in heroes) FixHero(h);
+            foreach (var h in candidates) FixHero(h);
+            foreach (var a in active) { if (a.pile == null) a.pile = new List<Item>(); if (a.floor < 1) a.floor = 1; }
+            foreach (var it in items) { if (it.affix == null) it.affix = new int[0]; if (it.val == null) it.val = new int[0]; }
+            // 0.1 -> 0.2: the single gear value becomes a real weapon in the stash, worn by its hero
+            if (migrated < 2)
+            {
+                migrated = 2;
+                foreach (var h in heroes)
+                    if (h.gear > 0)
+                    {
+                        items.Add(new Item { id = nextItem++, slot = 0, cls = (int)h.cls, rarity = 0, power = h.gear, name = string.IsNullOrEmpty(h.gearName) ? "Old Weapon" : h.gearName, owner = h.id });
+                        h.gear = 0; h.gearName = "";
+                    }
+                if (heroes.Count > 0 || totalGold > 0) tut = 99;
+            }
             if (board < 1) board = 1;
         }
 
@@ -106,6 +167,12 @@ namespace Tavern
             lastSave = Clock.Now;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
+        }
+
+        static void FixHero(Hero h)
+        {
+            if (h.skills == null || h.skills.Length != 5) h.skills = new[] { -1, -1, -1, -1, -1 };
+            if (h.busyWhat == null) h.busyWhat = "";
         }
 
         public Hero HeroById(int id)

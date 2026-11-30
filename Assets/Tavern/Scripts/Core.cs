@@ -1,3 +1,4 @@
+using System.Globalization;
 using UnityEngine;
 
 namespace Tavern
@@ -38,10 +39,11 @@ namespace Tavern
         {
             if (double.IsNaN(v) || double.IsInfinity(v)) return "∞";
             if (v < 0) return "-" + F(-v);
-            if (v < 1000) return v < 10 && v % 1 > 0.05 ? v.ToString("0.0") : System.Math.Floor(v).ToString("0");
+            var ci = CultureInfo.InvariantCulture;
+            if (v < 1000) return v < 10 && v % 1 > 0.05 ? v.ToString("0.0", ci) : System.Math.Floor(v).ToString("0", ci);
             int i = 0;
             while (v >= 1000 && i < Suf.Length - 1) { v /= 1000; i++; }
-            return (v < 10 ? v.ToString("0.00") : v < 100 ? v.ToString("0.0") : v.ToString("0")) + Suf[i];
+            return (v < 10 ? v.ToString("0.00", ci) : v < 100 ? v.ToString("0.0", ci) : v.ToString("0", ci)) + Suf[i];
         }
 
         public static string Time(double seconds)
@@ -55,7 +57,7 @@ namespace Tavern
 
         public static string Dur(int seconds)
         {
-            if (seconds >= 3600) return seconds % 3600 == 0 ? (seconds / 3600) + " h" : (seconds / 3600f).ToString("0.#") + " h";
+            if (seconds >= 3600) return seconds % 3600 == 0 ? (seconds / 3600) + " h" : (seconds / 3600f).ToString("0.#", CultureInfo.InvariantCulture) + " h";
             return (seconds / 60) + " min";
         }
     }

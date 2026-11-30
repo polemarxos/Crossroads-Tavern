@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** v0.1.0, the first playable build. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
+> **Status:** v0.2.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -22,6 +22,15 @@ Adventurers arrive ─▶ Rent rooms, eat & drink ─▶ Take quests from the bo
 ### 🛏️ Rooms
 Rooms upgrade from a **straw cot** all the way to a **royal suite**. Better rooms bring in higher-level heroes and let you house more of them.
 
+### 🗡️ Gear, Blacksmith & Merchant
+Weapons (one per class), armour and trinkets drop from quests in five rarities (Common → Legendary) with bonus stats: luck, fortune, wisdom, warding, haste, might. Equip them per hero, sell or salvage spares for scrap, upgrade up to +10 and reforge stats at the **Blacksmith**. A **travelling merchant** visits every half hour or so.
+
+### ✨ Skills
+At levels 5, 10, 15, 20 and 25 each hero picks one of two class skills.
+
+### 🚪 Recruits, Guest Requests & Events
+Adventurers wait at the door and you choose who gets a room. Guests ask for meals, escorts, trophies or offer heirlooms. Random events (dragon sightings, tax collectors, brawls, festivals, strangers) give you a choice.
+
 ### 🍖 Kitchen & Cellar
 Food and ale give buffs that raise the chance a quest succeeds. Hire a **cook** and a **brewer** to run production for you.
 
@@ -32,7 +41,10 @@ Pick a party, pick a quest and send them off. Quests resolve in real time, from 
 Every hero has a name, a quirk and sometimes a rival. Heroes level up and collect gear. They can also **die** on dangerous quests. The fallen get a place on the **Memorial Wall**.
 
 ### 🎻 Bard Stage
-Returning parties tell their stories at the bard stage. Those stories unlock **Legends**, which are permanent bonuses that also add lore entries.
+Beat a quest 3 times (a boss once) and the bard composes a **Legend**: a permanent gold and success bonus that survives selling the tavern.
+
+### 🗺️ Bounties & Expeditions
+Three daily bounties with modifiers (Elite, Swift, Golden, Relic Hunt), and a dungeon per region: clear floor after floor, then go deeper or bring the loot home.
 
 ### 🔁 Prestige — "Sell the Tavern"
 Sell up and open a new tavern in a harder region. Your **reputation** comes with you.
@@ -41,7 +53,7 @@ Sell up and open a new tavern in a harder region. Your **reputation** comes with
 |---|---|
 | Forest Crossroads | Starting region |
 | Mountain Pass | Dwarves, cold, avalanches |
-| Desert Oasis | Caravans, sandstorms |
+| Desert Oasis | Caravans, sandstorms, tombs |
 | Haunted Moor | Undead guests, night quests |
 
 ### 🎉 Seasonal Events

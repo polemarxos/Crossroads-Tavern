@@ -105,7 +105,29 @@ namespace Tavern
             return mb.Build("patron");
         }
 
-        public enum Worker { Innkeeper, Cook, Brewer }
+        public static Mesh Bard()
+        {
+            var mb = new MB();
+            Base(mb, Pal.H("4A3B2E"), Pal.H("C9A23B"), Skins[4], Hair[2], Pal.H("8E1E3A"), false, 41);
+            // feathered cap + lute
+            Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.1f, 0)), 7, 0.25f, 0.15f, 0.14f, Pal.H("8E1E3A"), 0.05f, 42);
+            Kit.Box(mb, Kit.TRS(new Vector3(0.12f, 1.3f, 0.05f), Quaternion.Euler(0, 0, -30), Vector3.one), new Vector3(0.04f, 0.4f, 0.08f), Pal.H("F1E6C8"));
+            Kit.Ico(mb, Kit.TRS(new Vector3(0.05f, 0.55f, -0.24f), Quaternion.identity, new Vector3(0.22f, 0.26f, 0.08f)), 1, Pal.H("B8762F"), 0.02f, 0.05f, 43);
+            Kit.Box(mb, Kit.TRS(new Vector3(-0.15f, 0.78f, -0.24f), Quaternion.Euler(0, 0, 40), Vector3.one), new Vector3(0.05f, 0.45f, 0.04f), Pal.H("6B4423"));
+            return mb.Build("bard");
+        }
+
+        public static Mesh Merchant()
+        {
+            var mb = new MB();
+            Base(mb, Pal.H("4A3B2E"), Pal.H("6B5B95"), Skins[2], Hair[5], Pal.H("D9B35A"), true, 51);
+            Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.08f, 0)), 8, 0.26f, 0.24f, 0.18f, Pal.H("C8483A"), 0.05f, 52);   // fez-like hat
+            Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.74f, -0.12f)), 6, 0.04f, 0.15f, 0.22f, Hair[5], 0.05f, 53);
+            Kit.Ico(mb, Kit.TRS(new Vector3(0.32f, 0.45f, -0.1f), Quaternion.identity, new Vector3(0.16f, 0.2f, 0.16f)), 1, Pal.H("C2A97A"), 0.1f, 0.05f, 54); // coin sack
+            return mb.Build("merchant");
+        }
+
+        public enum Worker { Innkeeper, Cook, Brewer, Smith }
 
         public static Mesh Staff(Worker w)
         {
@@ -121,6 +143,13 @@ namespace Tavern
                     Base(mb, Pal.H("4A3B2E"), Pal.H("EDEDED"), Skins[2], Hair[0], Pal.H("C8483A"), false, 23);
                     Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.1f, 0)), 8, 0.2f, 0.26f, 0.3f, Color.white, 0.03f, 24);         // chef hat
                     Kit.Box(mb, Kit.TRS(new Vector3(0.35f, 0.65f, -0.1f), Quaternion.Euler(0, 0, -30), Vector3.one), new Vector3(0.04f, 0.5f, 0.04f), Pal.H("8A5A2B")); // ladle
+                    break;
+                case Worker.Smith:
+                    Base(mb, Pal.H("3A2A1E"), Pal.H("5A5F66"), Skins[3], Hair[4], Pal.H("3A2A1E"), false, 27);
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0, 0.45f, -0.2f)), new Vector3(0.38f, 0.55f, 0.03f), Pal.H("5B3A1E"));
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.78f, -0.18f)), 6, 0.06f, 0.16f, 0.22f, Hair[4], 0.05f, 28);
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.36f, 0.7f, -0.1f), Quaternion.Euler(0, 0, -20), Vector3.one), new Vector3(0.05f, 0.45f, 0.05f), Pal.H("6B4423"));
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.42f, 0.92f, -0.1f), Quaternion.Euler(0, 0, -20), Vector3.one), new Vector3(0.2f, 0.12f, 0.12f), Pal.H("3A3D42"));
                     break;
                 default:
                     Base(mb, Pal.H("4A3B2E"), Pal.H("8A6F3E"), Skins[1], Hair[3], Pal.H("3A2A1E"), false, 25);

@@ -18,10 +18,10 @@ namespace Tavern
 
         Material mLow, mGlow;
         Camera cam;
-        Transform world, rooms, common, kitchen, cellar, board, people;
+        Transform world, rooms, common, kitchen, cellar, board, people, smithT, merchantT, doorT;
         readonly GameObject[] roomGo = new GameObject[RoomTier.Slots];
         readonly int[] roomKey = new int[RoomTier.Slots];
-        int regionKey = -1, commonKey = -1, kitchenKey = -1, cellarKey = -1, boardKey = -1;
+        int regionKey = -1, commonKey = -1, kitchenKey = -1, cellarKey = -1, boardKey = -1, smithKey = -1, merchantKey = -1, doorKey = -1;
         readonly List<Transform> flicker = new List<Transform>();
         readonly List<Light> fireLights = new List<Light>();
         Light sun;
@@ -29,7 +29,9 @@ namespace Tavern
         class Fig { public GameObject go; public Vector3 home; public float phase, yaw; public int key; }
         readonly Dictionary<int, Fig> heroFigs = new Dictionary<int, Fig>();
         readonly List<Fig> patrons = new List<Fig>();
-        Fig cookFig, brewerFig, keeperFig;
+        Fig cookFig, brewerFig, keeperFig, bardFig, smithFig;
+        readonly List<Fig> doorFigs = new List<Fig>();
+        Transform smithGlow;
 
         class Walker { public GameObject go; public Vector3[] path; public int seg; public float t; public bool inbound; public ActiveQuest quest; }
         readonly List<Walker> walkers = new List<Walker>();
@@ -83,6 +85,9 @@ namespace Tavern
             cellar = Child(world, "Cellar");
             board = Child(world, "Quest Board");
             people = Child(world, "People");
+            smithT = Child(world, "Blacksmith");
+            merchantT = Child(world, "Merchant");
+            doorT = Child(world, "Door");
 
             // sky gradient behind everything (follows the camera)
             var sk = new GameObject("Sky");
@@ -161,13 +166,74 @@ namespace Tavern
             return go.transform;
         }
 
+        static void Cactus(MB mb, Matrix4x4 m, int seed)
+        {
+            var r = new System.Random(seed);
+            Color g = Color.Lerp(Pal.H("5E8A4A"), Pal.H("7AA35A"), (float)r.NextDouble());
+            float h = 1.6f + (float)r.NextDouble() * 1.2f;
+            Kit.Cone(mb, m, 7, 0.28f, 0.24f, h, g, 0.08f, seed);
+            Kit.Ico(mb, m * Matrix4x4.TRS(new Vector3(0, h, 0), Quaternion.identity, Vector3.one * 0.24f), 1, g, 0.05f, 0.05f, seed);
+            for (int k = 0; k < 2; k++)
+            {
+                float side = k == 0 ? 1 : -1, ay = h * (0.35f + 0.2f * k);
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(side * 0.42f, ay, 0)), new Vector3(0.5f, 0.2f, 0.2f), g);
+                Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(side * 0.62f, ay, 0)), 6, 0.13f, 0.12f, 0.7f, g, 0.08f, seed + k);
+            }
+        }
+
+        static void Palm(MB mb, Matrix4x4 m, int seed)
+        {
+            var r = new System.Random(seed);
+            float h = 3.2f + (float)r.NextDouble() * 1.2f;
+            for (int k = 0; k < 6; k++)
+                Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(k * 0.06f, k * h / 6f, 0), Quaternion.Euler(0, 0, -4), Vector3.one), 6, 0.2f - k * 0.015f, 0.18f - k * 0.015f, h / 6f + 0.05f, Pal.H("8A6A44"), 0.12f, seed + k);
+            Vector3 top = new Vector3(0.36f, h, 0);
+            for (int k = 0; k < 6; k++)
+            {
+                var q = Quaternion.Euler(0, k * 60 + seed % 30, 0) * Quaternion.Euler(0, 0, 70);
+                Kit.Cone(mb, m * Matrix4x4.TRS(top, q, new Vector3(0.6f, 1f, 0.25f)), 4, 0.35f, 0f, 1.8f, Pal.H("5E9A3A"), 0.15f, seed + 10 + k);
+            }
+        }
+
+        static void DeadTree(MB mb, Matrix4x4 m, int seed)
+        {
+            var r = new System.Random(seed);
+            Color c = Pal.H("3A3230");
+            float h = 2.4f + (float)r.NextDouble();
+            Kit.Cone(mb, m, 5, 0.22f, 0.08f, h, c, 0.1f, seed);
+            for (int k = 0; k < 4; k++)
+            {
+                float y = h * (0.45f + 0.13f * k);
+                var q = Quaternion.Euler(0, k * 95 + seed % 40, 0) * Quaternion.Euler(0, 0, 55 + r.Next(25));
+                Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, y, 0), q, Vector3.one), 4, 0.07f, 0.01f, 1.0f + (float)r.NextDouble() * 0.6f, c, 0.1f, seed + k);
+            }
+        }
+
+        static void Grave(MB mb, Vector3 p, int seed)
+        {
+            var r = new System.Random(seed);
+            var m = Matrix4x4.TRS(p, Quaternion.Euler((float)r.NextDouble() * 10 - 5, (float)r.NextDouble() * 30 - 15, (float)r.NextDouble() * 12 - 6), Vector3.one);
+            Color c = Color.Lerp(Pal.H("8A8D91"), Pal.H("6F7275"), (float)r.NextDouble());
+            if (r.NextDouble() < 0.5)
+            {
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.45f, 0)), new Vector3(0.6f, 0.9f, 0.16f), c);
+                Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, 0.9f, 0), Quaternion.Euler(90, 0, 0), Vector3.one) * Matrix4x4.Translate(new Vector3(0, -0.08f, 0)), 8, 0.3f, 0.3f, 0.16f, c, 0.03f, seed);
+            }
+            else
+            {
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.55f, 0)), new Vector3(0.12f, 1.1f, 0.12f), c);
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.8f, 0)), new Vector3(0.55f, 0.12f, 0.12f), c);
+            }
+            Kit.Box(mb, Matrix4x4.Translate(p + new Vector3(0, 0.03f, -0.6f)), new Vector3(0.7f, 0.08f, 1.0f), Pal.H("4A3E30"));
+        }
+
         // ------------------------------------------------------------------ world (island, shell, outside)
         void BuildWorld(Region reg)
         {
             for (int i = world.childCount - 1; i >= 0; i--)
             {
                 var c = world.GetChild(i);
-                if (c == rooms || c == common || c == kitchen || c == cellar || c == board || c == people) continue;
+                if (c == rooms || c == common || c == kitchen || c == cellar || c == board || c == people || c == smithT || c == merchantT || c == doorT) continue;
                 Destroy(c.gameObject);
             }
             flicker.Clear();
@@ -177,7 +243,7 @@ namespace Tavern
             var mb = new MB();
             var r = new System.Random(5);
             var lanternAt = new List<Vector3>();
-            Color soil = reg.snow ? Pal.H("6E6A66") : Pal.H("6B4A30"), soilDark = soil * 0.75f; soilDark.a = 1;
+            Color soil = reg.snow ? Pal.H("6E6A66") : reg.biome == 2 ? Pal.H("B88A50") : reg.biome == 3 ? Pal.H("3E3630") : Pal.H("6B4A30"), soilDark = soil * 0.75f; soilDark.a = 1;
             Color stone = Pal.H("8D8A84"), stoneDark = Pal.H("6F6C67");
 
             // island: top at y = 0, hollow under the building (the cellar) with an open trench in front of it
@@ -216,7 +282,7 @@ namespace Tavern
             }
 
             // roads: one from the door to the crossroads, the crossroads running north-south and off to the west
-            Color road = reg.snow ? Pal.H("C9C2B8") : Pal.H("B59766");
+            Color road = reg.snow ? Pal.H("C9C2B8") : reg.biome == 2 ? Pal.H("F0D9A0") : reg.biome == 3 ? Pal.H("5E5046") : Pal.H("B59766");
             Bx(mb, new Vector3(Cross.x - 1.1f, 0.03f, z0), new Vector3(Cross.x + 1.1f, 0.07f, z1), road);
             Bx(mb, new Vector3(x0, 0.031f, Cross.z - 1.0f), new Vector3(-5.1f, 0.071f, Cross.z + 1.0f), road);
             for (int i = 0; i < 26; i++)
@@ -248,10 +314,12 @@ namespace Tavern
             for (int i = 0; i < 46; i++)
             {
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.8f, x1 - 0.8f, (float)r.NextDouble()), 0, Mathf.Lerp(z0 + 0.8f, z1 - 0.8f, (float)r.NextDouble()));
-                if (p.x > -7.0f && p.x < 6.5f && p.z < 7.5f) continue;                       // building + pit
+                if (p.x > -7.0f && p.x < 10.8f && p.z < 7.5f) continue;                      // building, pit, forge
                 if (Mathf.Abs(p.x - Cross.x) < 2.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 2.0f)) continue; // roads
                 bool pine = reg.snow || r.NextDouble() < 0.35;
                 var m = Kit.TRS(p, (float)r.NextDouble() * 360, 1f + (float)r.NextDouble() * 0.4f);
+                if (reg.biome == 2) { if (r.NextDouble() < 0.6) Cactus(mb, m, r.Next()); else Palm(mb, m, r.Next()); continue; }
+                if (reg.biome == 3) { if (r.NextDouble() < 0.6) DeadTree(mb, m, r.Next()); else Kit.PineTree(mb, m * Matrix4x4.Scale(new Vector3(0.8f, 1.1f, 0.8f)), r.Next()); continue; }
                 if (pine) Kit.PineTree(mb, m, r.Next()); else Kit.RoundTree(mb, m, r.Next());
                 if (reg.snow && pine) Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(0, 2.75f, 0)), 7, 0.55f, 0f, 0.75f, Color.white, 0.04f, i);
             }
@@ -260,9 +328,10 @@ namespace Tavern
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, (float)r.NextDouble()), 0.03f, Mathf.Lerp(z0 + 0.5f, z1 - 0.5f, (float)r.NextDouble()));
                 if (p.x > -6.5f && p.x < 6f && p.z < 6.5f) continue;
                 if (Mathf.Abs(p.x - Cross.x) < 1.3f) continue;
-                if (r.NextDouble() < 0.4) Kit.Rock(mb, Kit.TRS(p, 0, 1), r.Next(), 0.4f + (float)r.NextDouble() * 0.5f);
-                else Kit.Bush(mb, Kit.TRS(p, 0, 0.8f), r.Next(), reg.snow ? Pal.H("5E7A6A") : (Color?)null);
-                if (!reg.snow) for (int k = 0; k < 4; k++) Kit.Flower(mb, p + new Vector3((float)r.NextDouble() * 1.4f - 0.7f, 0, (float)r.NextDouble() * 1.4f - 0.7f), r.Next());
+                if (reg.biome == 3 && r.NextDouble() < 0.5) { Grave(mb, p, r.Next()); continue; }
+                if (r.NextDouble() < (reg.biome == 2 ? 0.7 : 0.4)) Kit.Rock(mb, Kit.TRS(p, 0, 1), r.Next(), 0.4f + (float)r.NextDouble() * 0.5f);
+                else Kit.Bush(mb, Kit.TRS(p, 0, 0.8f), r.Next(), reg.snow ? Pal.H("5E7A6A") : reg.biome == 2 ? Pal.H("8A9A4A") : reg.biome == 3 ? Pal.H("4A5A40") : (Color?)null);
+                if (reg.biome == 0) for (int k = 0; k < 4; k++) Kit.Flower(mb, p + new Vector3((float)r.NextDouble() * 1.4f - 0.7f, 0, (float)r.NextDouble() * 1.4f - 0.7f), r.Next());
             }
             // a well and a cart by the road
             Vector3 well = new Vector3(-8.0f, 0, 6.5f);
@@ -277,7 +346,7 @@ namespace Tavern
             {
                 float x = -30 + i * 8 + (float)r.NextDouble() * 3, z = 34 + (float)r.NextDouble() * 10;
                 float h = reg.snow ? 14 + (float)r.NextDouble() * 12 : 6 + (float)r.NextDouble() * 6;
-                Color hc = reg.snow ? Pal.H("7D8FB0") : Pal.H("3F6B4A");
+                Color hc = reg.snow ? Pal.H("7D8FB0") : reg.biome == 2 ? Pal.H("D9A55E") : reg.biome == 3 ? Pal.H("2E3346") : Pal.H("3F6B4A");
                 Kit.Cone(mb, Matrix4x4.Translate(new Vector3(x, -6, z)), 6, h * 0.8f, reg.snow ? 0f : h * 0.15f, h + 6, hc, 0.08f, i);
                 if (reg.snow) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(x, -6 + (h + 6) * 0.68f, z)), 6, h * 0.8f * 0.32f, 0f, (h + 6) * 0.32f, Color.white, 0.03f, i);
             }
@@ -445,6 +514,10 @@ namespace Tavern
         public Vector3 KitchenPoint => new Vector3(3.25f, H - 0.35f, 0.3f);
         public Vector3 CellarPoint => new Vector3(0f, -0.4f, 0.3f);
         public Vector3 BoardPoint => new Vector3(-5.4f, 2.9f, 3.9f);
+        public Vector3 DoorPoint => new Vector3(-7.2f, 2.3f, -0.6f);
+        public Vector3 SmithPoint => new Vector3(8.0f, 3.4f, 1.5f);
+        public static readonly Vector3 CartPos = new Vector3(-8.2f, 0, -4.6f);
+        public Vector3 MerchantPoint => CartPos + new Vector3(0, 3.0f, 0);
 
         static readonly Color[] WallByTier = { Pal.H("6E4E32"), Pal.H("D9C9A6"), Pal.H("C98D5B"), Pal.H("7A2335") };
         static readonly Color[] FloorByTier = { Pal.H("6B4A2E"), Pal.H("8A6038"), Pal.H("9A6A3E"), Pal.H("5A3420") };
@@ -666,6 +739,16 @@ namespace Tavern
 
             // innkeeper behind the bar
             if (keeperFig == null) keeperFig = NewFig(Figures.Staff(Figures.Worker.Innkeeper), new Vector3(-0.3f, 0, 3.75f));
+            // the bard on a little stage by the fire
+            if (bardFig != null) { Destroy(bardFig.go); bardFig = null; }
+            if (S.bard > 0)
+            {
+                var bm = new MB();
+                Kit.Cone(bm, Matrix4x4.Translate(new Vector3(-4.3f, 0, 1.0f)), 9, 0.7f, 0.65f, 0.25f, Pal.H("7A4E2D"), 0.05f, 31);
+                Obj(common, "stage", bm.Build("stage"));
+                bardFig = NewFig(Figures.Bard(), new Vector3(-4.3f, 0.25f, 1.0f));
+                bardFig.yaw = 30;
+            }
             // patrons at the tables
             int count = Mathf.Clamp(1 + S.bar / 4, 1, tables * 2);
             for (int i = 0; i < count; i++)
@@ -824,6 +907,90 @@ namespace Tavern
             HitBox(board, "board", c + new Vector3(-0.4f, 0, 0), new Vector3(1.2f, 2.0f, 2.0f));
         }
 
+        void BuildSmith()
+        {
+            Clear(smithT);
+            if (smithFig != null) { Destroy(smithFig.go); smithFig = null; }
+            if (S.smith <= 0) return;
+            var mb = new MB();
+            Vector3 o = new Vector3(6.3f, 0, 0.4f);
+            Color wood = Pal.H("6B4423"), stone = Pal.H("8D8A84");
+            Bx(mb, o + new Vector3(0, 0, 0), o + new Vector3(3.6f, 0.15f, 3.6f), Pal.H("7E7A74"));
+            for (int k = 0; k < 4; k++)
+            {
+                float px = k % 2 == 0 ? 0.15f : 3.45f, pz = k < 2 ? 0.15f : 3.45f;
+                Bx(mb, o + new Vector3(px - 0.12f, 0, pz - 0.12f), o + new Vector3(px + 0.12f, 2.6f + (pz > 1 ? 0.5f : 0), pz + 0.12f), wood);
+            }
+            // sloped roof
+            Kit.Box(mb, Matrix4x4.TRS(o + new Vector3(1.8f, 3.05f, 1.8f), Quaternion.Euler(-9, 0, 0), Vector3.one), new Vector3(4.2f, 0.18f, 4.3f), S.region == 2 ? Pal.H("C9733A") : Pal.H("5A4A3A"));
+            // forge with chimney
+            Bx(mb, o + new Vector3(2.2f, 0.15f, 2.3f), o + new Vector3(3.4f, 1.1f, 3.4f), stone);
+            Bx(mb, o + new Vector3(2.35f, 0.5f, 2.25f), o + new Vector3(3.25f, 0.95f, 2.35f), Pal.H("1E1410"));
+            Kit.Cone(mb, Matrix4x4.Translate(o + new Vector3(2.8f, 0.5f, 2.6f)), 5, 0.3f, 0f, 0.4f, Pal.H("FF8A2A"), 0.2f, 1);
+            Bx(mb, o + new Vector3(2.55f, 1.1f, 2.6f), o + new Vector3(3.15f, 4.2f, 3.2f), stone);
+            // anvil
+            Bx(mb, o + new Vector3(1.0f, 0.15f, 1.5f), o + new Vector3(1.4f, 0.75f, 1.9f), Pal.H("6B4423"));
+            Bx(mb, o + new Vector3(0.75f, 0.75f, 1.45f), o + new Vector3(1.75f, 1.0f, 1.95f), Pal.H("3A3D42"));
+            Kit.Cone(mb, Matrix4x4.TRS(o + new Vector3(0.6f, 0.88f, 1.7f), Quaternion.Euler(0, 0, 90), Vector3.one), 5, 0.12f, 0f, 0.3f, Pal.H("3A3D42"), 0.05f, 2);
+            // weapon rack with swords
+            Bx(mb, o + new Vector3(0.2f, 0.15f, 3.2f), o + new Vector3(1.8f, 1.5f, 3.35f), wood);
+            for (int k = 0; k < 4; k++) Bx(mb, o + new Vector3(0.4f + k * 0.38f, 0.4f, 3.1f), o + new Vector3(0.46f + k * 0.38f, 1.6f, 3.16f), Pal.H("C8CED6"));
+            // sign
+            Bx(mb, o + new Vector3(-0.3f, 1.9f, -0.05f), o + new Vector3(0.9f, 2.5f, 0.02f), Pal.H("A9773F"));
+            Kit.Box(mb, Matrix4x4.TRS(o + new Vector3(0.3f, 2.2f, -0.08f), Quaternion.Euler(0, 0, 45), Vector3.one), new Vector3(0.08f, 0.5f, 0.02f), Pal.H("3A3D42"));
+            Kit.Box(mb, Matrix4x4.TRS(o + new Vector3(0.3f, 2.2f, -0.08f), Quaternion.Euler(0, 0, -45), Vector3.one), new Vector3(0.08f, 0.5f, 0.02f), Pal.H("3A3D42"));
+            // tool upgrades as the smithy grows
+            for (int k = 1; k < S.smith; k++) Barrel(mb, o + new Vector3(3.9f, 0, 0.4f + k * 0.9f), 0.7f, k, false);
+            Obj(smithT, "mesh", mb.Build("smith"));
+            smithGlow = Glow(smithT, o + new Vector3(2.8f, 0.8f, 2.0f), 1.3f, new Color(1f, 0.5f, 0.15f, 0.6f), false);
+            HitBox(smithT, "smith", o + new Vector3(1.8f, 1.5f, 1.8f), new Vector3(3.8f, 3.2f, 3.8f));
+            smithFig = NewFig(Figures.Staff(Figures.Worker.Smith), o + new Vector3(1.3f, 0.15f, 1.0f));
+            smithFig.yaw = -20;
+        }
+
+        void BuildMerchant(bool here)
+        {
+            Clear(merchantT);
+            if (!here) return;
+            var mb = new MB();
+            Vector3 c = CartPos;
+            Bx(mb, c + new Vector3(-1.1f, 0.5f, -0.7f), c + new Vector3(1.1f, 1.1f, 0.7f), Pal.H("8A5A33"));
+            for (int k = 0; k < 4; k++)
+            {
+                float wx = k % 2 == 0 ? -0.75f : 0.75f, wz = k < 2 ? -0.78f : 0.78f;
+                Kit.Cone(mb, Matrix4x4.TRS(c + new Vector3(wx, 0.42f, wz), Quaternion.Euler(90, 0, 0), Vector3.one) * Matrix4x4.Translate(new Vector3(0, -0.05f, 0)), 10, 0.42f, 0.42f, 0.1f, Pal.H("5A3A22"), 0.05f, k);
+            }
+            // striped canopy
+            for (int k = 0; k < 6; k++)
+                Bx(mb, c + new Vector3(-1.2f + k * 0.4f, 2.1f, -0.85f), c + new Vector3(-0.8f + k * 0.4f, 2.25f, 0.85f), k % 2 == 0 ? Pal.H("C8483A") : Pal.H("F1E6C8"));
+            for (int k = 0; k < 4; k++) Bx(mb, c + new Vector3(k % 2 == 0 ? -1.15f : 1.05f, 1.1f, k < 2 ? -0.8f : 0.7f), c + new Vector3(k % 2 == 0 ? -1.05f : 1.15f, 2.1f, k < 2 ? -0.7f : 0.8f), Pal.H("6B4423"));
+            // wares: pots, rolls of cloth, a shiny shield
+            Kit.Cone(mb, Matrix4x4.Translate(c + new Vector3(-0.6f, 1.1f, -0.2f)), 7, 0.2f, 0.12f, 0.4f, Pal.H("B86B3A"), 0.05f, 1);
+            Kit.Cone(mb, Kit.TRS(c + new Vector3(0.1f, 1.25f, -0.2f), Quaternion.Euler(0, 0, 90), Vector3.one), 7, 0.15f, 0.15f, 0.8f, Pal.H("5B5FD6"), 0.05f, 2);
+            Kit.Cone(mb, Kit.TRS(c + new Vector3(0.7f, 1.45f, -0.55f), Quaternion.Euler(80, 0, 0), Vector3.one), 8, 0.3f, 0.26f, 0.06f, Pal.H("D9B35A"), 0.05f, 3);
+            Obj(merchantT, "mesh", mb.Build("cart"));
+            var f = Obj(merchantT, "merchant", Figures.Merchant());
+            f.transform.position = c + new Vector3(1.5f, 0, -0.9f);
+            f.transform.rotation = Quaternion.Euler(0, -20, 0);
+            Glow(merchantT, c + new Vector3(0.7f, 1.5f, -0.65f), 0.7f, new Color(1f, 0.9f, 0.5f, 0.5f));
+            HitBox(merchantT, "merchant", c + new Vector3(0.2f, 1.2f, 0), new Vector3(3.2f, 2.6f, 2.2f));
+        }
+
+        void BuildDoor()
+        {
+            Clear(doorT);
+            foreach (var f in doorFigs) if (f.go != null) Destroy(f.go);
+            doorFigs.Clear();
+            var c = S.candidates;
+            for (int i = 0; i < c.Count && i < 3; i++)
+            {
+                var f = NewFig(Figures.Hero(c[i], false), new Vector3(-6.8f - i * 0.55f, 0.02f, 0.4f - i * 0.9f));
+                f.yaw = 25;
+                doorFigs.Add(f);
+            }
+            HitBox(doorT, "door", new Vector3(-6.9f, 1.2f, 0.2f), new Vector3(2.4f, 2.4f, 3.6f));
+        }
+
         // ------------------------------------------------------------------ people
         Fig NewFig(Mesh m, Vector3 pos)
         {
@@ -837,7 +1004,7 @@ namespace Tavern
             var seen = new HashSet<int>();
             foreach (var h in S.heroes)
             {
-                if (h.status == 1 || h.room < 0) continue;
+                if (h.status == 1 || h.status == 3 || h.room < 0) continue;
                 seen.Add(h.id);
                 int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7;
                 if (heroFigs.TryGetValue(h.id, out var f) && f.key == key) continue;
@@ -942,7 +1109,7 @@ namespace Tavern
                 int k = s.rooms[i] * 10 + s.region;
                 if (roomKey[i] != k) { roomKey[i] = k; BuildRoom(i); }
             }
-            int ck = Mathf.Clamp(1 + s.bar / 8, 1, 4) * 100 + Mathf.Clamp(1 + s.bar / 4, 1, 8) + s.legendWins * 1000 + s.region * 100000;
+            int ck = Mathf.Clamp(1 + s.bar / 8, 1, 4) * 100 + Mathf.Clamp(1 + s.bar / 4, 1, 8) + s.legendWins * 1000 + s.region * 100000 + s.bard * 10000000;
             if (ck != commonKey) { commonKey = ck; BuildCommon(); }
             int kk = s.kitchen * 2 + (s.cook ? 1 : 0);
             if (kk != kitchenKey) { kitchenKey = kk; BuildKitchen(); }
@@ -952,6 +1119,15 @@ namespace Tavern
             for (int i = 0; i < 10; i++) if (Sim.Unlocked(s, i) && s.wins[i] == 0) pins++;
             pins = Mathf.Clamp(pins + s.active.Count, 1, 6);
             if (pins != boardKey) { boardKey = pins; BuildBoard(pins); }
+            if (s.smith != smithKey) { smithKey = s.smith; BuildSmith(); }
+            int mk = Sim.MerchantHere(s) ? 1 : 0;
+            if (mk != merchantKey) { merchantKey = mk; BuildMerchant(mk == 1); }
+            int dk = 0;
+            foreach (var c in s.candidates) dk = dk * 31 + c.id;
+            if (dk != doorKey) { doorKey = dk; BuildDoor(); }
+            if (smithFig != null) { Bob(smithFig, Time.time, 3f); smithGlow.GetComponent<Billboard>().pulse = 0.8f + Mathf.PerlinNoise(Time.time * 3, 1) * 0.5f; }
+            foreach (var f in doorFigs) Bob(f, Time.time, 0.7f);
+            if (bardFig != null) Bob(bardFig, Time.time, 2.5f);
 
             UpdateMeals();
             SyncHeroes();
