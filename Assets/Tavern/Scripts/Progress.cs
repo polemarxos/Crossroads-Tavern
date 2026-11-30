@@ -40,7 +40,7 @@ namespace Tavern
 
         public static readonly (int rank, string perk)[] Perks =
         {
-            (2, "Decorations shop: more items"), (4, "+10 stash space"), (5, "A 4th adventurer can wait at the door"),
+            (2, "Decorations shop: more items"), (4, "+10 stash space"), (5, "A fourth adventurer can wait at the door"),
             (6, "Decorations shop: rare items"), (8, "Quests 5% faster"), (10, "+20 stash space"),
             (12, "Decorations shop: legendary items"), (15, "Quests 10% faster"), (20, "+1 party out at a time"),
         };

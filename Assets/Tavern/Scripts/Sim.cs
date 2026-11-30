@@ -39,7 +39,7 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s);
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul;
 
         public static double Rent(State s)
         {
@@ -103,7 +103,7 @@ namespace Tavern
             return true;
         }
 
-        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip));
+        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul;
         public static int Parties(State s) => s.board + Rank.ExtraBoard(s);
 
         // ---------------- heroes ----------------
@@ -157,7 +157,7 @@ namespace Tavern
         public static bool Unlocked(State s, int qi) => qi == 0 || s.wins[qi - 1] > 0;
 
         public static QuestDef DefFor(State s, ActiveQuest a) =>
-            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
+            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
 
         public static double PartyPower(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
         {
@@ -193,7 +193,7 @@ namespace Tavern
             if (p >= q.power) return 0;
             double risk = Math.Max(0.1, Math.Min(0.6, (q.power / Math.Max(1, p) - 1) * 0.8));
             if (h.quirk == Quirk.Brave) risk *= 0.5;
-            risk *= m.deathMul;
+            risk *= m.deathMul * q.risk;
             if (m.selfRisk.TryGetValue(h.id, out var sr)) risk *= sr;
             return Math.Min(0.9, risk);
         }
@@ -209,6 +209,7 @@ namespace Tavern
         {
             if (s.active.Count >= Parties(s) || party.Count == 0 || party.Count > 3) return false;
             if (kind == 3 && (Seasons.Current() == null || s.seasonDay == Today())) return false;
+            if (kind == 4 && !DayTime.NightAvailable(s, index)) return false;
             if (kind == 0 && !Unlocked(s, index)) return false;
             if (kind == 1 && (s.bountyDone & (1 << index)) != 0) return false;
             if (kind == 2 && !DungeonOpen(s)) return false;
@@ -226,6 +227,7 @@ namespace Tavern
             a.meal = meal;
             if (kind == 1) s.bountyDone |= 1 << index;
             if (kind == 3) s.seasonDay = Today();
+            if (kind == 4) { if (s.nightKey != DayTime.NightKey) { s.nightKey = DayTime.NightKey; s.nightDone = 0; } s.nightDone |= 1 << index; }
             if (kind == 2) a.walkedIn = true; // no walking animation for expeditions
             s.active.Add(a);
             return true;

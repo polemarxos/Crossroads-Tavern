@@ -47,6 +47,11 @@ namespace Tavern
         public System.Func<Vector2, bool> blocks;
         public System.Action<string> onTap;
         Transform skyQuad;
+        Mesh skyMesh, starMesh;
+        Material mSky, mStars;
+        Region curReg;
+        int dayKey = -1;
+        Color[] starCols;
 
         State S => GameManager.Instance.S;
 
@@ -107,7 +112,9 @@ namespace Tavern
             var sk = new GameObject("Sky");
             skyQuad = sk.transform;
             sk.AddComponent<MeshFilter>();
-            sk.AddComponent<MeshRenderer>().sharedMaterial = mGlow;
+            mSky = new Material(mGlow);
+            sk.AddComponent<MeshRenderer>().sharedMaterial = mSky;
+            BuildStars();
             for (int i = 0; i < roomKey.Length; i++) roomKey[i] = int.MinValue;
         }
 
@@ -396,6 +403,9 @@ namespace Tavern
             skm.colors = new[] { reg.skyLow, reg.skyLow, reg.sky, reg.sky };
             skm.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             skyQuad.GetComponent<MeshFilter>().sharedMesh = skm;
+            skyMesh = skm;
+            curReg = reg;
+            dayKey = -1;
             RenderSettings.ambientSkyColor = reg.snow ? Pal.H("8A9AB8") : Pal.H("8C8AA8");
             RenderSettings.ambientEquatorColor = reg.snow ? Pal.H("7E8794") : Pal.H("8A6E5C");
             RenderSettings.ambientGroundColor = Pal.H("3A2E28");
@@ -769,7 +779,7 @@ namespace Tavern
             Barrel(mb, new Vector3(bx0 + 0.45f, 0, D - 0.5f), 0.9f, 1, false);
             Barrel(mb, new Vector3(bx1 - 0.45f, 0, D - 0.5f), 0.9f, 2, false);
             // tables: more with every few bar levels
-            int tables = Mathf.Clamp(1 + S.bar / 8, 1, 4);
+            int tables = Mathf.Clamp(1 + S.bar / 8 + (DayTime.Busy ? 1 : 0), 1, 4);
             Vector3[] tpos = { new Vector3(-3.2f, 0, 1.6f), new Vector3(-0.6f, 0, 1.3f), new Vector3(-4.1f, 0, 3.0f), new Vector3(0.7f, 0, 1.0f) };
             for (int i = 0; i < tables; i++)
             {
@@ -813,7 +823,7 @@ namespace Tavern
                 bardFig.yaw = 30;
             }
             // patrons at the tables
-            int count = Mathf.Clamp(1 + S.bar / 4, 1, tables * 2);
+            int count = Mathf.Clamp(1 + S.bar / 4 + (DayTime.Busy ? 2 : 0), 1, tables * 2);
             for (int i = 0; i < count; i++)
             {
                 int t = i / 2, k = i % 2;
@@ -1368,7 +1378,7 @@ namespace Tavern
                 int k = s.rooms[i] * 10 + s.region;
                 if (roomKey[i] != k) { roomKey[i] = k; BuildRoom(i); }
             }
-            int ck = Mathf.Clamp(1 + s.bar / 8, 1, 4) * 100 + Mathf.Clamp(1 + s.bar / 4, 1, 8) + s.legendWins * 1000 + s.region * 100000 + s.bard * 10000000;
+            int ck = Mathf.Clamp(1 + s.bar / 8, 1, 4) * 100 + Mathf.Clamp(1 + s.bar / 4, 1, 8) + s.legendWins * 1000 + s.region * 100000 + s.bard * 10000000 + (DayTime.Busy ? 200000000 : 0);
             if (ck != commonKey) { commonKey = ck; BuildCommon(); }
             int kk = s.kitchen * 2 + (s.cook ? 1 : 0);
             if (kk != kitchenKey) { kitchenKey = kk; BuildKitchen(); }
@@ -1397,6 +1407,7 @@ namespace Tavern
             if (bardFig != null) Bob(bardFig, Time.time, 2.5f);
 
             UpdateMeals();
+            UpdateDay();
             SyncHeroes();
             UpdateWalkers(dt);
 
@@ -1431,6 +1442,106 @@ namespace Tavern
             var p = f.go.transform.position;
             f.go.transform.position = new Vector3(p.x, f.home.y + y, p.z);
             f.go.transform.rotation = Quaternion.Euler(0, f.yaw + Mathf.Sin((t + f.phase) * 0.5f) * 18f, 0);
+        }
+
+        // ------------------------------------------------------------------ day and night (phone clock)
+        struct Key { public float h; public Color top, low, sun, amb, eq, gr; public float si; }
+        static Key K(float h, string top, string low, string sun, float si, string amb, string eq, string gr) =>
+            new Key { h = h, top = Pal.H(top), low = Pal.H(low), sun = Pal.H(sun), si = si, amb = Pal.H(amb), eq = Pal.H(eq), gr = Pal.H(gr) };
+
+        static readonly Key[] Keys =
+        {
+            K(0f,    "070B1E", "16213E", "7F92D0", 0.32f, "2A3458", "1E2438", "100C0A"),
+            K(4.5f,  "0A1026", "1E2848", "7F92D0", 0.30f, "2A3458", "1E2438", "100C0A"),
+            K(6f,    "2A3460", "E88A6A", "FF9A6A", 0.55f, "5A5A80", "6A5050", "2A1E18"),
+            K(8.5f,  "4F8FD4", "CFE5F2", "FFE8C8", 1.05f, "9AB0D0", "9A9080", "3A2E28"),
+            K(13f,   "3B82D6", "BFE0F8", "FFF6E6", 1.15f, "A8C0E0", "A09888", "3E322A"),
+            K(17f,   "4A6FB0", "F0C890", "FFD8A0", 1.0f,  "9CA0B8", "A08870", "3E322A"),
+            K(19f,   "2B3A67", "E8946B", "FFB070", 0.85f, "8C8AA8", "8A6E5C", "3A2E28"),
+            K(20.5f, "171C40", "6A3E62", "FF8A60", 0.45f, "4A4A70", "4A3A40", "1E1612"),
+            K(22f,   "070B1E", "16213E", "7F92D0", 0.32f, "2A3458", "1E2438", "100C0A"),
+            K(24f,   "070B1E", "16213E", "7F92D0", 0.32f, "2A3458", "1E2438", "100C0A"),
+        };
+
+        void BuildStars()
+        {
+            var go = new GameObject("Stars");
+            var mf = go.AddComponent<MeshFilter>();
+            mStars = new Material(mGlow);
+            go.AddComponent<MeshRenderer>().sharedMaterial = mStars;
+            var rot = Quaternion.Euler(24f, 28f, 0f);
+            Vector3 fw = rot * Vector3.forward, rt = rot * Vector3.right, up = rot * Vector3.up;
+            Vector3 c = new Vector3(-1.5f, 6f, 2.5f) + fw * 105f;
+            var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
+            var r = new System.Random(12);
+            void Quad(Vector3 p, float sz, Color col, bool soft)
+            {
+                int i = verts.Count;
+                verts.Add(p); cols.Add(col);
+                int seg = soft ? 10 : 4;
+                for (int k = 0; k < seg; k++)
+                {
+                    float a = k * Mathf.PI * 2 / seg;
+                    verts.Add(p + (rt * Mathf.Cos(a) + up * Mathf.Sin(a)) * sz);
+                    cols.Add(soft ? new Color(col.r, col.g, col.b, 0) : col);
+                }
+                for (int k = 0; k < seg; k++) { tris.Add(i); tris.Add(i + 1 + k); tris.Add(i + 1 + (k + 1) % seg); }
+            }
+            for (int n = 0; n < 160; n++)
+            {
+                float x = (float)(r.NextDouble() * 2 - 1) * 45f, y = (float)(r.NextDouble() * 2 - 1) * 34f + 6f;
+                float b = 0.35f + (float)r.NextDouble() * 0.65f;
+                Quad(c + rt * x + up * y, 0.08f + (float)r.NextDouble() * 0.12f, new Color(1f, 0.97f, 0.9f, b), false);
+            }
+            // the moon with a halo
+            Vector3 moon = c + rt * 14f + up * 24f;
+            Quad(moon, 4.5f, new Color(0.7f, 0.78f, 1f, 0.35f), true);
+            Quad(moon, 1.6f, new Color(1f, 0.98f, 0.9f, 1f), false);
+            starMesh = new Mesh { name = "stars" };
+            starMesh.SetVertices(verts); starMesh.SetColors(cols); starMesh.SetTriangles(tris, 0);
+            starMesh.bounds = new Bounds(c, Vector3.one * 200);
+            mf.sharedMesh = starMesh;
+        }
+
+        void UpdateDay()
+        {
+            if (curReg == null || skyMesh == null) return;
+            float h = DayTime.Hour;
+            int k = 0;
+            while (k < Keys.Length - 2 && h >= Keys[k + 1].h) k++;
+            var a = Keys[k]; var b = Keys[k + 1];
+            float t = Mathf.Clamp01((h - a.h) / Mathf.Max(0.01f, b.h - a.h));
+            t = t * t * (3 - 2 * t);
+            Color top = Color.Lerp(a.top, b.top, t), low = Color.Lerp(a.low, b.low, t);
+            // a touch of the region's own colours
+            top = Color.Lerp(top, curReg.sky, 0.2f); low = Color.Lerp(low, curReg.skyLow, 0.15f);
+            float night = DayTime.Night01(h);
+
+            int key = Mathf.RoundToInt(h * 60f);
+            if (key != dayKey)
+            {
+                dayKey = key;
+                skyMesh.colors = new[] { low, low, top, top };
+                sun.color = Color.Lerp(a.sun, b.sun, t);
+                float bi = curReg.biome == 3 ? 0.8f : 1f;
+                sun.intensity = Mathf.Lerp(a.si, b.si, t) * bi;
+                // sun arcs from the left in the morning to the right in the evening; the moon hangs high at night
+                float dayT = Mathf.Clamp01((h - 5f) / 16f);
+                float elev = Mathf.Lerp(18f, 58f, Mathf.Sin(dayT * Mathf.PI));
+                float yaw = Mathf.Lerp(18f, 78f, dayT);
+                var daySun = Quaternion.Euler(elev, yaw, 0);
+                var moon = Quaternion.Euler(42f, 30f, 0);
+                sun.transform.rotation = Quaternion.Slerp(daySun, moon, night);
+                sun.shadowStrength = Mathf.Lerp(0.6f, 0.35f, night);
+                RenderSettings.ambientSkyColor = Color.Lerp(a.amb, b.amb, t);
+                RenderSettings.ambientEquatorColor = Color.Lerp(a.eq, b.eq, t);
+                RenderSettings.ambientGroundColor = Color.Lerp(a.gr, b.gr, t);
+                RenderSettings.fogColor = Color.Lerp(top, low, 0.55f);
+                // lanterns, candles and windows glow more at night
+                mGlow.color = new Color(1, 1, 1, Mathf.Lerp(0.6f, 1.15f, night));
+                mStars.color = new Color(1, 1, 1, night);
+                foreach (var l in fireLights) if (l != null) l.range = Mathf.Lerp(7f, 9f, night);
+            }
         }
 
         // ------------------------------------------------------------------ camera + input

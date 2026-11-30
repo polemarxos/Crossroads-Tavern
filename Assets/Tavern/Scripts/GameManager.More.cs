@@ -30,10 +30,10 @@ namespace Tavern
             Card("rank", y, "trophy", Rank.Title(S.rank) + "  ·  rank " + S.rank, new[]
             {
                 Num.F(S.rankXp) + " / " + Num.F(Rank.Need(S.rank)) + " XP  ·  +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold",
-                " ",
+                BAR,
                 "Everything you do earns rank XP: quests, floors, requests, upgrades, achievements. Your rank stays when you sell.",
             }, 10, out float h);
-            Bar(L(84, y + 76, LW - 120, 18), (float)(S.rankXp / Rank.Need(S.rank)), cGold);
+            Bar(L(84, Slot("rank", 0), LW - 120, 18), (float)(S.rankXp / Rank.Need(S.rank)), cGold);
             y += h + 10;
             foreach (var p in Rank.Perks)
             {
@@ -52,9 +52,9 @@ namespace Tavern
                 Card("ach" + i, y, got >= 3 ? "trophy" : "star", a.name, new[]
                 {
                     got >= 3 ? "<color=#FFD36B>All three tiers complete!</color>" : Achievements.Desc(a, got),
-                    got < 3 ? " " : null,
+                    got < 3 ? BAR : null,
                 }, 200, out float ch, can ? sCardHi : sCard, got == 0 ? new Color(1, 1, 1, 0.35f) : got == 1 ? Pal.H("D9935A") : got == 2 ? Pal.H("D8DDE3") : (Color?)null);
-                if (got < 3) Bar(L(84, y + ch - 30, LW - 320, 14), (float)(a.stat(S) / a.tiers[got]), Pal.H(Achievements.TierHex[got]));
+                if (got < 3) Bar(L(84, Slot("ach" + i, 0), LW - 320, 14), (float)(a.stat(S) / a.tiers[got]), Pal.H(Achievements.TierHex[got]));
                 if (can)
                 {
                     if (Btn(RightBtn(y, ch, 190, 76), "Claim\n<size=" + F(15) + ">" + Num.F(Achievements.GoldReward(S, got)) + "g · " + Achievements.ScrapReward(got) + " scrap</size>", sBtnG))
@@ -78,8 +78,8 @@ namespace Tavern
             string state = Sim.CanSell(S)
                 ? "You'd gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (from " + Num.F(S.runGold) + " gold earned)."
                 : "<color=#FF9A6B>Defeat <b>" + reg.quests[9].name + "</b> to make your tavern famous enough to sell.</color> Reputation now: <b>" + S.rep + "</b>";
-            Card("sell", y, "trophy", "Sell the Tavern", new[] { body, state, Sim.CanSell(S) ? " " : null, Sim.CanSell(S) ? " " : null, Sim.CanSell(S) ? " " : null }, 10, out float h);
-            if (Sim.CanSell(S) && Btn(L(84, y + h - 86, LW - 120, 70), "Sell the tavern")) confirmSell = true;
+            Card("sell", y, "trophy", "Sell the Tavern", new[] { body, state, Sim.CanSell(S) ? Gap(72) : null }, 10, out float h);
+            if (Sim.CanSell(S) && Btn(L(84, Slot("sell", 0), LW - 120, 70), "Sell the tavern")) confirmSell = true;
             y += h + 12;
 
             y = Section(y, "Legends", "+" + Mathf.RoundToInt((float)Legends.Gold(S) * 100) + "% gold · +" + (Legends.Success(S) * 100).ToString("0.#") + "% success");

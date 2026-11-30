@@ -176,7 +176,7 @@ namespace Tavern
             }
         }
 
-        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : Sim.Reg(S).quests[selQuest];
+        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : selKind == 4 ? DayTime.NightDef(S, selQuest) : Sim.Reg(S).quests[selQuest];
 
         void OpenQuest(int kind, int qi)
         {

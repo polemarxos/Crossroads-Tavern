@@ -206,7 +206,7 @@ namespace Tavern
 
         // ---------------- merchant ----------------
         public static bool MerchantHere(State s) => Clock.Now < s.merchantUntil && s.shop.Count > 0;
-        public static double ShopPrice(State s, Item it) => Math.Floor(Gear.Value(s, it) * 4);
+        public static double ShopPrice(State s, Item it) => Math.Floor(Gear.Value(s, it) * 4 * DayTime.MerchantMul);
 
         public static bool BuyShop(State s, Item it)
         {

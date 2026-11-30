@@ -49,10 +49,10 @@ namespace Tavern
                 {
                     "<color=#" + ClassInfo.Hex(h.cls) + ">" + ClassInfo.Name(h.cls) + "</color> · Lv <b>" + h.level + "</b> · power <b>" + Num.F(Sim.Power(h)) + "</b>",
                     stat + " · gear " + slots + "/3" + (h.pet >= 0 ? " · " + Pets.Name[h.pet] : "") + (pend ? "  <color=#FFD36B><b>New skill!</b></color>" : ""),
-                    " ",
+                    BAR,
                 }, 170, out float ch, pend ? sCardHi : sCard);
                 Badge(L(14, y + ch / 2 - 30, 60, 60), h.cls, pend);
-                Bar(L(84, y + ch - 32, LW - 300, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
+                Bar(L(84, Slot("hero" + h.id, 0), LW - 300, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
                 if (Btn(RightBtn(y, ch, 160, 70), "Open", pend ? sBtnG : sBtn)) { selHero = h.id; Open(Screen2.HeroDetail); EndPanel(y); return; }
                 y += ch + 10;
             }
@@ -77,13 +77,13 @@ namespace Tavern
             Card("hd_stats", y, "_", "Level " + h.level + (maxed ? " (max)" : ""), new[]
             {
                 "XP " + (maxed ? "max" : h.xp + " / " + Sim.XpNeed(h.level)) + " · rests " + Mathf.RoundToInt(Sim.RestRate(S, h) * 60) + " XP/min at home",
-                " ",
+                BAR,
                 h.quirk == Quirk.None ? "No quirk" : "<b>" + h.quirk + "</b>: " + QuirkInfo.Desc(h.quirk),
                 "Quests won " + h.wins + " of " + h.quests,
                 h.pet >= 0 ? "Pet: <b>" + Pets.Name[h.pet] + "</b> <color=#9BE07A>" + Pets.Desc[h.pet] + "</color>" : "No pet yet. Heroes sometimes bring one home from a won quest.",
             }, 10, out float sh);
             Badge(L(14, y + 18, 60, 60), h.cls);
-            Bar(L(84, y + 82, LW - 120, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
+            Bar(L(84, Slot("hd_stats", 0), LW - 120, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
             y += sh + 12;
 
             // gear

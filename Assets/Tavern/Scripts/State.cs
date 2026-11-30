@@ -113,6 +113,7 @@ namespace Tavern
         public List<Bond> bonds = new List<Bond>();
         public int events, bestLevel, bestSworn, seasonDay;
         public string playerName = "";
+        public int nightKey, nightDone;
 
         const string Key = "tavern_save_v1";
 

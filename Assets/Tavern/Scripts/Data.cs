@@ -63,6 +63,7 @@ namespace Tavern
         public bool boss;
         public string win, lose;  // story lines; {0} = a hero's name
         public int rarityBoost;
+        public float risk = 1f;   // death risk multiplier (night hunts)
         public int forceRarity = -1;
         public string tag = "";   // bounty modifier / dungeon floor label
 

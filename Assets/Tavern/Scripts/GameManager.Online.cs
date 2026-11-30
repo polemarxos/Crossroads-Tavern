@@ -146,10 +146,11 @@ namespace Tavern
             tf.border = new RectOffset(26, 26, 26, 26);
             tf.normal.textColor = tf.focused.textColor = tf.hover.textColor = cCream;
 
-            Card("name", y, "hero", "Your innkeeper name", new[] { " ", " ", " " }, 10, out float nh);
+            Card("name", y, "hero", "Your innkeeper name", new[] { Gap(64) }, 10, out float nh);
             if (nameEdit == null) nameEdit = S.playerName;
-            nameEdit = GUI.TextField(L(84, y + 54, LW - 300, 58), nameEdit, 16, tf);
-            if (Btn(L(LW - 200, y + 50, 180, 64), "Save", sBtn) && nameEdit.Trim().Length >= 2) { S.playerName = nameEdit.Trim(); lbDirty = true; S.Save(); Toast("Name saved"); }
+            float ny = Slot("name", 0);
+            nameEdit = GUI.TextField(L(84, ny + 3, LW - 300, 58), nameEdit, 16, tf);
+            if (Btn(L(LW - 200, ny, 180, 64), "Save", sBtn) && nameEdit.Trim().Length >= 2) { S.playerName = nameEdit.Trim(); lbDirty = true; S.Save(); Toast("Name saved"); }
             y += nh + 12;
 
             y = Section(y, "Innkeepers of the realm");
@@ -181,12 +182,13 @@ namespace Tavern
             y += 10;
 
             y = Section(y, "Cloud save");
-            Card("cloud", y, "chest", "Your code: " + PlayerId, new[] { "Last saved " + PlayerPrefs.GetString("cloud_at", "never") + ". Saves itself every 5 minutes.", " ", " ", " ", " ", " ", " ", cloudStatus != "" ? "<color=#8CC8FF>" + cloudStatus + "</color>" : "On a new phone, type your code and tap Restore. Restoring replaces the progress on this phone." }, 10, out float ch);
+            Card("cloud", y, "chest", "Your code: " + PlayerId, new[] { "Last saved " + PlayerPrefs.GetString("cloud_at", "never") + ". Saves itself every 5 minutes.", Gap(64), Gap(64), cloudStatus != "" ? "<color=#8CC8FF>" + cloudStatus + "</color>" : "On a new phone, type your code and tap Restore. Restoring replaces the progress on this phone." }, 10, out float ch);
             float bw = (LW - 120) / 2;
-            if (Btn(L(84, y + 86, bw, 62), "Save now", sBtn)) CloudSave(false);
-            if (Btn(L(96 + bw, y + 86, bw, 62), "Copy code", sBtnDark)) { GUIUtility.systemCopyBuffer = PlayerId; cloudStatus = "Code copied"; }
-            restoreCode = GUI.TextField(L(84, y + 160, LW - 300, 58), restoreCode, 12, tf);
-            if (Btn(L(LW - 200, y + 156, 180, 64), "Restore", sBtnDark)) CloudRestore(restoreCode);
+            float c0 = Slot("cloud", 0), c1 = Slot("cloud", 1);
+            if (Btn(L(84, c0, bw, 62), "Save now", sBtn)) CloudSave(false);
+            if (Btn(L(96 + bw, c0, bw, 62), "Copy code", sBtnDark)) { GUIUtility.systemCopyBuffer = PlayerId; cloudStatus = "Code copied"; }
+            restoreCode = GUI.TextField(L(84, c1 + 3, LW - 300, 58), restoreCode, 12, tf);
+            if (Btn(L(LW - 200, c1, 180, 64), "Restore", sBtnDark)) CloudRestore(restoreCode);
             return y + ch + 12;
         }
     }

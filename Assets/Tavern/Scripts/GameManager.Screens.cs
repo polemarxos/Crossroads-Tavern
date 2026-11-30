@@ -25,6 +25,29 @@ namespace Tavern
                 y += h + 10;
             }
 
+            y = Section(y + 4, "Night hunts", "21:00 – 05:00 · richer and deadlier");
+            if (DayTime.NightNow)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    var nq = DayTime.NightDef(S, i);
+                    bool ok = DayTime.NightAvailable(S, i);
+                    Card("night" + i, y, "skull", "<color=#8CC8FF>" + nq.name + "</color>", new[]
+                    {
+                        nq.blurb,
+                        Num.Dur(nq.seconds) + "  ·  power <b>" + Num.F(nq.power) + "</b>  ·  <color=#FFD36B>~" + Num.F(Sim.QuestGold(S, nq)) + " gold</color> · better loot · <color=#FF8A70>more danger</color>",
+                    }, 190, out float nh);
+                    if (!ok) Txt(LW - 200, y + nh / 2 - 26, 180, "<color=#9BE07A><b>Done</b></color>\nback tomorrow night", TextStyle(fBody, 20, TextAnchor.UpperCenter, cMuted));
+                    else if (Btn(RightBtn(y, nh), "View")) OpenQuest(4, i);
+                    y += nh + 10;
+                }
+            }
+            else
+            {
+                Card("night_l", y, "clock", "The night hunts begin at 21:00", new[] { "In " + Num.Time(DayTime.SecondsUntilNight) + ". Two moonlit quests with better loot, but heroes are more likely to fall." }, 10, out float nh, null, new Color(1, 1, 1, 0.6f));
+                y += nh + 10;
+            }
+
             y = Section(y + 4, "Daily bounties", "new ones every day");
             for (int i = 0; i < 3; i++)
             {

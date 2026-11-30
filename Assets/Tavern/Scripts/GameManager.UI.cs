@@ -251,13 +251,15 @@ namespace Tavern
             GUI.color = Color.white;
 
             var reg = Sim.Reg(S);
-            string sub = reg.name.ToUpper() + "   ·   " + Rank.Title(S.rank) + " " + S.rank + (S.rep > 0 ? "   ·   ★ " + S.rep : "");
+            float hr = DayTime.Hour;
+            string sub = reg.name.ToUpper() + "  ·  " + DayTime.Phase(hr) + " " + System.DateTime.Now.ToString("HH:mm") + "  ·  " + Rank.Title(S.rank) + " " + S.rank;
             Label(R(20, y + 6, VW - 40, 26), sub, TextStyle(fBold, 16, TextAnchor.MiddleCenter, cMuted));
 
             Icon("coin", R(18, y + 40, 64, 64));
             Label(R(90, y + 30, 360, 62), Num.F(S.gold), sBig);
             string inc = "+" + Num.F(Sim.Income(S)) + " / sec";
             double b = Sim.Buff(S);
+            if (DayTime.IncomeMul > 1) inc += "  <color=#FFB36B>" + (DayTime.Evening ? "evening rush" : "late crowd") + "</color>";
             if (b != 1.0) inc += b > 1 ? "  <color=#9BE07A>x" + b.ToString("0.##") + "</color>" : "  <color=#FF8A70>x" + b.ToString("0.##") + "</color>";
             Label(R(92, y + 90, 360, 30), inc, TextStyle(fBody, 21, TextAnchor.MiddleLeft, cMuted));
 
@@ -530,6 +532,12 @@ namespace Tavern
         /// A list card: optional icon on the left, a bold title and wrapped lines, room on the right for buttons.
         /// Heights are measured, so long text never overlaps. Returns the card's top; height via out.
         /// </summary>
+        /// <summary>Card line tokens: BAR reserves a row for a progress bar, Gap(px) reserves space for buttons/fields.</summary>
+        const string BAR = "\u0001";
+        static string Gap(int px) => "\u0002" + px;
+        readonly Dictionary<string, List<float>> slots = new Dictionary<string, List<float>>();
+        float Slot(string key, int i) => slots.TryGetValue(key, out var l) && i < l.Count ? l[i] : 0f;
+
         float Card(string key, float y, string icon, string title, IList<string> lines, float rightW, out float h, GUIStyle bg = null, Color? iconTint = null, float minH = 96)
         {
             if (!cardH.TryGetValue(key, out h)) h = minH;
@@ -539,7 +547,16 @@ namespace Tavern
             float w = LW - x - rightW - 20;
             float ty = y + 14;
             if (!string.IsNullOrEmpty(title)) ty += Txt(x, ty, w, title, sCardTitle) + 2;
-            if (lines != null) foreach (var l in lines) if (!string.IsNullOrEmpty(l)) ty += Txt(x, ty, w, l, sSmall) + 2;
+            if (!slots.TryGetValue(key, out var sl)) { sl = new List<float>(); slots[key] = sl; }
+            sl.Clear();
+            if (lines != null)
+                foreach (var l in lines)
+                {
+                    if (string.IsNullOrEmpty(l)) continue;
+                    if (l == BAR) { sl.Add(ty + 6); ty += 32; continue; }
+                    if (l[0] == '\u0002') { sl.Add(ty + 4); ty += int.Parse(l.Substring(1)) + 8; continue; }
+                    ty += Txt(x, ty, w, l, sSmall) + 2;
+                }
             float nh = Mathf.Max(minH, ty - y + 14);
             cardH[key] = nh;
             h = nh;
