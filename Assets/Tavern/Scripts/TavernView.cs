@@ -25,6 +25,7 @@ namespace Tavern
         readonly List<Transform> flicker = new List<Transform>();
         readonly List<Light> fireLights = new List<Light>();
         Light sun;
+        readonly List<Transform> clouds = new List<Transform>();
 
         class Fig { public GameObject go; public Vector3 home; public float phase, yaw; public int key; }
         readonly Dictionary<int, Fig> heroFigs = new Dictionary<int, Fig>();
@@ -73,8 +74,19 @@ namespace Tavern
             sun.transform.rotation = Quaternion.Euler(42, 48, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             QualitySettings.shadowDistance = 120;
-            QualitySettings.pixelLightCount = 3;
-            QualitySettings.antiAliasing = 2;
+            QualitySettings.pixelLightCount = 4;
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            sun.shadowBias = 0.03f;
+            sun.shadowNormalBias = 0.3f;
+            cam.gameObject.AddComponent<PostFX>();
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 72;
+            RenderSettings.fogEndDistance = 140;
 
             zoom = Mathf.Max(12.5f, 6.6f / Mathf.Max(0.3f, cam.aspect));
             cam.orthographicSize = zoom;
@@ -97,6 +109,14 @@ namespace Tavern
             sk.AddComponent<MeshFilter>();
             sk.AddComponent<MeshRenderer>().sharedMaterial = mGlow;
             for (int i = 0; i < roomKey.Length; i++) roomKey[i] = int.MinValue;
+        }
+
+        static void AddLight(Transform parent, Vector3 pos, Color c, float range, float intensity)
+        {
+            var l = new GameObject("Light").AddComponent<Light>();
+            l.transform.SetParent(parent, false);
+            l.transform.position = pos;
+            l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
         }
 
         static Transform Child(Transform p, string n) { var t = new GameObject(n).transform; t.SetParent(p, false); return t; }
@@ -379,7 +399,37 @@ namespace Tavern
             RenderSettings.ambientSkyColor = reg.snow ? Pal.H("8A9AB8") : Pal.H("8C8AA8");
             RenderSettings.ambientEquatorColor = reg.snow ? Pal.H("7E8794") : Pal.H("8A6E5C");
             RenderSettings.ambientGroundColor = Pal.H("3A2E28");
-            sun.color = reg.snow ? Pal.H("E8EEFF") : Pal.H("FFD8A8");
+            sun.color = reg.snow ? Pal.H("E8EEFF") : reg.biome == 2 ? Pal.H("FFE0B0") : reg.biome == 3 ? Pal.H("B8B0E0") : Pal.H("FFD8A8");
+            sun.intensity = reg.biome == 3 ? 0.75f : 1.05f;
+            RenderSettings.fogColor = Color.Lerp(reg.sky, reg.skyLow, 0.55f);
+
+            // grass tufts all over the island
+            if (reg.biome != 2)
+            {
+                var gm = new MB();
+                Color gc = reg.snow ? Pal.H("C9D6DE") : reg.biome == 3 ? Pal.H("6E7A5A") : Pal.H("7DB34A");
+                for (int i = 0; i < (reg.snow ? 120 : 700); i++)
+                {
+                    Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.4f, x1 - 0.4f, (float)r.NextDouble()), 0.04f, Mathf.Lerp(z0 + 0.4f, z1 - 0.4f, (float)r.NextDouble()));
+                    if (p.x > -5.6f && p.x < 5.6f && p.z < 5.6f) continue;
+                    if (Mathf.Abs(p.x - Cross.x) < 1.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 1.1f)) continue;
+                    if (p.x > 6f && p.x < 10.2f && p.z > 0.2f && p.z < 4.2f) continue;
+                    Kit.Grass(gm, p, r.Next(), gc);
+                }
+                var go = Obj(world, "Grass", gm.Build("grass"));
+                go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // drifting clouds
+            clouds.Clear();
+            for (int i = 0; i < 5; i++)
+            {
+                var cm = new MB();
+                Kit.Cloud(cm, Matrix4x4.Scale(Vector3.one * (0.9f + (float)r.NextDouble() * 0.6f)), r.Next());
+                var cg = Obj(world, "Cloud", cm.Build("cloud"));
+                cg.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                cg.transform.position = new Vector3(-30 + i * 14 + (float)r.NextDouble() * 6, 24 + (float)r.NextDouble() * 6, 22 + (float)r.NextDouble() * 10);
+                clouds.Add(cg.transform);
+            }
 
             foreach (var lp in lanternAt) Glow(world, lp, 0.8f, new Color(1f, 0.7f, 0.3f, 0.7f));
             // the lantern by the door
@@ -633,6 +683,17 @@ namespace Tavern
             }
             var m = mb.Build("room");
             Obj(go.transform, "mesh", m);
+            if (tier >= 0)
+            {
+                var rl = new GameObject("Room Light").AddComponent<Light>();
+                rl.transform.SetParent(go.transform, false);
+                rl.transform.position = o + new Vector3(W / 4, H * 0.7f, D * 0.45f);
+                rl.type = LightType.Point;
+                rl.color = tier == 3 ? Pal.H("FFC27A") : Pal.H("FFB36B");
+                rl.range = 5.5f;
+                rl.intensity = 0.55f + tier * 0.25f;
+                rl.shadows = LightShadows.None;
+            }
             foreach (var p in glowsAt) Glow(go.transform, p + new Vector3(0, 0, -0.05f), tier == 3 ? 1.6f : 0.8f, new Color(1f, 0.75f, 0.35f, tier == 3 ? 0.55f : 0.45f));
             HitBox(go.transform, "room:" + slot, o + new Vector3(w / 2, H / 2, D / 2), new Vector3(w - 0.2f, H - 0.2f, D));
         }
@@ -808,6 +869,7 @@ namespace Tavern
                     Kit.Ico(mb, Kit.TRS(new Vector3(2.6f, 0.95f, 1.63f), Quaternion.identity, new Vector3(0.35f, 0.22f, 0.22f)), 1, Pal.H("A0522D"), 0.1f, 0.1f, 5);
                 }
                 Glow(kitchen, new Vector3(3.8f, 0.5f, D - 1.2f), 1.1f, new Color(1f, 0.55f, 0.15f, 0.55f));
+                AddLight(kitchen, new Vector3(3.4f, 1.6f, 2.6f), Pal.H("FFB060"), 5.5f, 1.0f);
                 Glow(kitchen, new Vector3(3.75f, 1.8f, D - 0.55f), 0.7f, new Color(0.95f, 0.95f, 1f, 0.18f), false).gameObject.AddComponent<Smoke>().i = 0;
             }
             Obj(kitchen, "mesh", mb.Build("kitchen"));
@@ -885,6 +947,8 @@ namespace Tavern
             for (int i = 0; i < 6; i++) Bx(mb, new Vector3(x1 - 1.1f, y0 + i * 0.5f, 0.3f + i * 0.0f), new Vector3(x1 - 0.1f, y0 + i * 0.5f + 0.12f, 1.0f), Pal.H("7A5232"));
             Obj(cellar, "mesh", mb.Build("cellar"));
             Glow(cellar, new Vector3(-0.5f, -1.0f, D - 0.2f), 1.0f, new Color(1f, 0.7f, 0.3f, 0.45f));
+            AddLight(cellar, new Vector3(-1.5f, -1.2f, 2.4f), Pal.H("FFA850"), 7f, 0.9f);
+            AddLight(cellar, new Vector3(3.0f, -1.2f, 2.4f), Pal.H("FFA850"), 6f, 0.7f);
             Glow(cellar, new Vector3(2.8f, -1.0f, D - 0.2f), 1.0f, new Color(1f, 0.7f, 0.3f, 0.45f));
             HitBox(cellar, "cellar", new Vector3(0, -H / 2, D / 2), new Vector3(W, H - 0.2f, D));
             if (S.brewer) brewerFig = NewFig(Figures.Staff(Figures.Worker.Brewer), new Vector3(-2.4f, y0, 1.6f));
@@ -1355,6 +1419,7 @@ namespace Tavern
                 if (bb != null) bb.pulse = 0.88f + Mathf.PerlinNoise(g.GetInstanceID() * 0.37f, t * 3f) * 0.25f;
             }
             foreach (var l in fireLights) if (l != null) l.intensity = 1.4f + Mathf.PerlinNoise(t * 4f, 0.3f) * 0.6f;
+            foreach (var c in clouds) if (c != null) { var p = c.position; p.x += dt * 0.6f; if (p.x > 40) p.x = -40; c.position = p; }
 
             UpdateCamera(dt);
             Sfx.I.crowdLevel = Mathf.Clamp01(patrons.Count / 8f);

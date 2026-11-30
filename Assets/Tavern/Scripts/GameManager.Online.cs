@@ -135,60 +135,59 @@ namespace Tavern
             lbDirty = true;
         }
 
-        // ------------------------------------------------------------------ UI (drawn in MORE > ONLINE)
+        // ------------------------------------------------------------------ UI (drawn in More > Online)
         float OnlineTab(float y)
         {
             bool on = mq != null && mq.Connected;
-            Label(L(20, y, LW - 40, 34), on ? "<color=#8CE07A>● Connected to the Games Hub server</color>" : "<color=#FF9A6B>● Connecting to the Games Hub server...</color>", sLS);
-            y += 40;
+            y += Txt(20, y, LW - 40, on ? "<color=#9BE07A>● Connected to the Games Hub server</color>" : "<color=#FF9A6B>● Connecting to the Games Hub server…</color>", sSmall) + 12;
 
-            // name
-            Card(y, 110);
-            Label(L(26, y + 6, 200, 34), "Your name", sLS, new Color(1, 1, 1, 0.75f));
+            var tf = new GUIStyle(GUI.skin.textField) { font = fBody, fontSize = F(26), alignment = TextAnchor.MiddleLeft, padding = new RectOffset(F(14), F(14), 0, 0) };
+            tf.normal.background = tf.focused.background = tf.hover.background = T("pill");
+            tf.border = new RectOffset(26, 26, 26, 26);
+            tf.normal.textColor = tf.focused.textColor = tf.hover.textColor = cCream;
+
+            Card("name", y, "hero", "Your innkeeper name", new[] { " ", " ", " " }, 10, out float nh);
             if (nameEdit == null) nameEdit = S.playerName;
-            var tf = new GUIStyle(GUI.skin.textField) { fontSize = F(28), alignment = TextAnchor.MiddleLeft, padding = new RectOffset(F(12), F(12), 0, 0) };
-            nameEdit = GUI.TextField(L(26, y + 42, LW - 260, 56), nameEdit, 16, tf);
-            if (Btn(L(LW - 214, y + 36, 190, 64), "SAVE NAME", sBtnSmall) && nameEdit.Trim().Length >= 2) { S.playerName = nameEdit.Trim(); lbDirty = true; S.Save(); Toast("Name saved"); }
-            y += 120;
+            nameEdit = GUI.TextField(L(84, y + 54, LW - 300, 58), nameEdit, 16, tf);
+            if (Btn(L(LW - 200, y + 50, 180, 64), "Save", sBtn) && nameEdit.Trim().Length >= 2) { S.playerName = nameEdit.Trim(); lbDirty = true; S.Save(); Toast("Name saved"); }
+            y += nh + 12;
 
-            // leaderboard
             y = Section(y, "Innkeepers of the realm");
-            string[] tabs = { "RANK", "DEEPEST", "GOLD" };
-            float tw = (LW - 32) / 3;
-            for (int t = 0; t < 3; t++) if (Btn(L(6 + t * (tw + 10), y, tw, 56), tabs[t], lbTab == t ? sBtnSel : sBtnOff)) lbTab = t;
-            y += 66;
+            string[] tabs = { "Rank", "Deepest", "Gold" };
+            float tw = (LW - 28) / 3;
+            for (int t = 0; t < 3; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 56), tabs[t], lbTab == t ? sTabOn : sTabOff)) lbTab = t;
+            y += 70;
             var list = new List<KeyValuePair<string, LbEntry>>(lb);
             Func<LbEntry, double> key = e => lbTab == 0 ? e.r * 1000.0 + e.l : lbTab == 1 ? e.f : e.g;
             list.Sort((a, b) => key(b.Value).CompareTo(key(a.Value)));
-            if (list.Count == 0) { Label(L(20, y, LW - 40, 60), "<color=#bbbbbb>" + (on ? "No innkeepers yet. You'll be the first!" : "The board appears once connected.") + "</color>", sSmall); y += 64; }
-            int shown = 0, myPos = -1;
+            if (list.Count == 0) y += Txt(20, y, LW - 40, on ? "No innkeepers yet. You'll be the first!" : "The board appears once connected.", sSmall) + 12;
+            int myPos = -1;
             for (int i = 0; i < list.Count; i++) if (list[i].Key == PlayerId) myPos = i;
-            for (int i = 0; i < list.Count && shown < 20; i++, shown++)
+            var rowSt = TextStyle(fBody, 21, TextAnchor.MiddleLeft);
+            rowSt.wordWrap = false; rowSt.clipping = TextClipping.Clip;
+            for (int i = 0; i < list.Count && i < 20; i++)
             {
                 var e = list[i].Value;
                 bool me = list[i].Key == PlayerId;
-                if (me) { GUI.color = new Color(1f, 0.85f, 0.4f, 0.25f); GUI.DrawTexture(L(6, y, LW - 12, 44), tRound); GUI.color = Color.white; }
-                string val = lbTab == 0 ? "Rank " + e.r + "  ·  " + e.l + " legends" : lbTab == 1 ? "Floor " + e.f : Num.F(e.g) + " gold";
-                Label(L(20, y, 60, 44), "#" + (i + 1), sLS, i < 3 ? Pal.H("FFD36B") : Color.white);
-                Label(L(84, y, LW - 380, 44), (me ? "<b>" : "") + e.n + (me ? "</b>" : ""), new GUIStyle(sLS) { wordWrap = false, clipping = TextClipping.Clip });
-                Label(L(LW - 300, y, 280, 44), val, new GUIStyle(sSmall) { alignment = TextAnchor.MiddleRight });
-                y += 46;
+                GUI.Box(L(4, y, LW - 8, 50), GUIContent.none, me ? sCardHi : sCard);
+                if (i < 3) Icon("trophy", L(14, y + 9, 32, 32), i == 0 ? Color.white : i == 1 ? new Color(0.85f, 0.87f, 0.9f) : Pal.H("D9935A"));
+                else Label(L(14, y, 40, 50), "#" + (i + 1), new GUIStyle(rowSt) { alignment = TextAnchor.MiddleCenter });
+                string val = lbTab == 0 ? "Rank " + e.r + " · " + e.l + " legends" : lbTab == 1 ? "Floor " + e.f : Num.F(e.g) + " gold";
+                Label(L(60, y, LW - 360, 50), (me ? "<b>" : "") + e.n + (me ? "</b>" : ""), rowSt);
+                Label(L(LW - 300, y, 280, 50), val, new GUIStyle(rowSt) { alignment = TextAnchor.MiddleRight, normal = { textColor = cGold } });
+                y += 56;
             }
-            if (myPos >= 20) { Label(L(20, y, LW - 40, 40), "You are #" + (myPos + 1), sLS, Pal.H("FFD36B")); y += 44; }
+            if (myPos >= 20) y += Txt(20, y, LW - 40, "You are #" + (myPos + 1), sBold, cGold) + 10;
             y += 10;
 
-            // cloud save
             y = Section(y, "Cloud save");
-            Card(y, 300);
-            Label(L(26, y + 8, LW - 52, 36), "Your code: <b>" + PlayerId + "</b>   <color=#bbbbbb>last saved " + PlayerPrefs.GetString("cloud_at", "never") + "</color>", sLS);
-            float bw = (LW - 64) / 2;
-            if (Btn(L(26, y + 50, bw, 66), "SAVE NOW", sBtnSmall)) CloudSave(false);
-            if (Btn(L(38 + bw, y + 50, bw, 66), "COPY CODE", sBtnSmall)) { GUIUtility.systemCopyBuffer = PlayerId; cloudStatus = "Code copied"; }
-            restoreCode = GUI.TextField(L(26, y + 130, LW - 260, 60), restoreCode, 12, tf);
-            if (Btn(L(LW - 214, y + 126, 190, 66), "RESTORE", sBtnOff)) CloudRestore(restoreCode);
-            Label(L(26, y + 200, LW - 52, 90), cloudStatus != "" ? cloudStatus : "Saves itself every 5 minutes. On a new phone, type your code and tap RESTORE. Restoring replaces the progress on this phone.", sLT, new Color(0.85f, 0.9f, 1f));
-            y += 310;
-            return y;
+            Card("cloud", y, "chest", "Your code: " + PlayerId, new[] { "Last saved " + PlayerPrefs.GetString("cloud_at", "never") + ". Saves itself every 5 minutes.", " ", " ", " ", " ", " ", " ", cloudStatus != "" ? "<color=#8CC8FF>" + cloudStatus + "</color>" : "On a new phone, type your code and tap Restore. Restoring replaces the progress on this phone." }, 10, out float ch);
+            float bw = (LW - 120) / 2;
+            if (Btn(L(84, y + 86, bw, 62), "Save now", sBtn)) CloudSave(false);
+            if (Btn(L(96 + bw, y + 86, bw, 62), "Copy code", sBtnDark)) { GUIUtility.systemCopyBuffer = PlayerId; cloudStatus = "Code copied"; }
+            restoreCode = GUI.TextField(L(84, y + 160, LW - 300, 58), restoreCode, 12, tf);
+            if (Btn(L(LW - 200, y + 156, 180, 64), "Restore", sBtnDark)) CloudRestore(restoreCode);
+            return y + ch + 12;
         }
     }
 }

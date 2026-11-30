@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Tavern
 {
-    /// <summary>The MORE screen: tavern rank + achievements, legends + selling, online, settings.</summary>
+    /// <summary>The More screen: tavern rank + achievements, legends + selling, online, settings.</summary>
     public partial class GameManager
     {
         int moreTab;
@@ -10,11 +10,11 @@ namespace Tavern
         void MoreScreen()
         {
             int claim = Achievements.Claimable(S);
-            float y = BeginPanel("More", Rank.Title(S.rank) + "  ·  tavern rank " + S.rank);
-            string[] tabs = { claim > 0 ? "PROGRESS ●" : "PROGRESS", Sim.CanSell(S) ? "LEGENDS ●" : "LEGENDS", "ONLINE", "SETTINGS" };
-            float tw = (LW - 42) / 4;
-            for (int t = 0; t < 4; t++) if (Btn(L(6 + t * (tw + 10), y, tw, 58), "<size=" + F(18) + ">" + tabs[t] + "</size>", moreTab == t ? sBtnSel : sBtnOff)) { moreTab = t; scroll = 0; }
-            y += 70;
+            float y = BeginPanel("More", Rank.Title(S.rank) + "  ·  tavern rank " + S.rank, "more");
+            string[] tabs = { claim > 0 ? "Progress ★" : "Progress", Sim.CanSell(S) ? "Legends ★" : "Legends", "Online", "Settings" };
+            float tw = (LW - 38) / 4;
+            for (int t = 0; t < 4; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 58), tabs[t], moreTab == t ? sTabOn : sTabOff)) { moreTab = t; scroll = 0; }
+            y += 74;
             switch (moreTab)
             {
                 case 0: y = ProgressTab(y); break;
@@ -27,50 +27,42 @@ namespace Tavern
 
         float ProgressTab(float y)
         {
-            // tavern rank
-            Card(y, 170);
-            Label(L(26, y + 8, LW - 52, 40), "<b>" + Rank.Title(S.rank) + "</b>  ·  rank " + S.rank, sL, Pal.H("FFD36B"));
-            Bar(L(26, y + 52, LW - 52, 18), (float)(S.rankXp / Rank.Need(S.rank)), Pal.H("FFD36B"));
-            Label(L(26, y + 74, LW - 52, 32), Num.F(S.rankXp) + " / " + Num.F(Rank.Need(S.rank)) + " XP   ·   +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold", sLS);
-            Label(L(26, y + 108, LW - 52, 56), "<color=#bbbbbb>Everything you do earns rank XP: quests, floors, requests, upgrades, achievements. Rank stays when you sell.</color>", sLT);
-            y += 180;
+            Card("rank", y, "trophy", Rank.Title(S.rank) + "  ·  rank " + S.rank, new[]
+            {
+                Num.F(S.rankXp) + " / " + Num.F(Rank.Need(S.rank)) + " XP  ·  +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold",
+                " ",
+                "Everything you do earns rank XP: quests, floors, requests, upgrades, achievements. Your rank stays when you sell.",
+            }, 10, out float h);
+            Bar(L(84, y + 76, LW - 120, 18), (float)(S.rankXp / Rank.Need(S.rank)), cGold);
+            y += h + 10;
             foreach (var p in Rank.Perks)
             {
                 bool got = S.rank >= p.rank;
-                Label(L(26, y, LW - 52, 32), (got ? "<color=#8CE07A>✓ " : "<color=#999999>") + "Rank " + p.rank + ": " + p.perk + "</color>", sLS);
-                y += 34;
+                y += Txt(24, y, LW - 48, (got ? "<color=#9BE07A>✓ " : "<color=#8A7E74>") + "Rank " + p.rank + ": " + p.perk + "</color>", sSmall) + 4;
             }
             y += 10;
 
-            y = Section(y, "Achievements  <size=" + F(19) + "><color=#bbbbbb>" + CountTiers() + " / " + Achievements.All.Length * 3 + "</color></size>");
+            y = Section(y, "Achievements", CountTiers() + " / " + Achievements.All.Length * 3);
             for (int i = 0; i < Achievements.All.Length; i++)
             {
                 var a = Achievements.All[i];
                 int got = S.ach[i], earned = Achievements.Earned(S, i);
                 bool can = earned > got;
-                int show = Mathf.Min(got, 2);
-                Card(y, 120);
-                // tier medals
-                for (int t = 0; t < 3; t++)
+                string tier = got > 0 ? "<color=#" + Achievements.TierHex[got - 1] + ">" + Achievements.TierName[got - 1] + "</color>  " : "";
+                Card("ach" + i, y, got >= 3 ? "trophy" : "star", a.name, new[]
                 {
-                    GUI.color = t < got ? Pal.H(Achievements.TierHex[t]) : new Color(1, 1, 1, 0.15f);
-                    GUI.DrawTexture(L(20 + t * 30, y + 14, 24, 24), tRound);
-                }
-                GUI.color = Color.white;
-                Label(L(118, y + 6, LW - 340, 36), "<b>" + a.name + "</b>", sLS);
-                Label(L(26, y + 44, LW - 250, 34), got >= 3 ? "<color=#FFD36B>Complete!</color>" : Achievements.Desc(a, got), sLS, new Color(1, 1, 1, 0.85f));
-                if (got < 3)
-                {
-                    double v = a.stat(S), goal = a.tiers[got];
-                    Bar(L(26, y + 84, LW - 260, 14), (float)(v / goal), Pal.H(Achievements.TierHex[Mathf.Min(got, 2)]));
-                }
+                    got >= 3 ? "<color=#FFD36B>All three tiers complete!</color>" : Achievements.Desc(a, got),
+                    got < 3 ? " " : null,
+                }, 200, out float ch, can ? sCardHi : sCard, got == 0 ? new Color(1, 1, 1, 0.35f) : got == 1 ? Pal.H("D9935A") : got == 2 ? Pal.H("D8DDE3") : (Color?)null);
+                if (got < 3) Bar(L(84, y + ch - 30, LW - 320, 14), (float)(a.stat(S) / a.tiers[got]), Pal.H(Achievements.TierHex[got]));
                 if (can)
                 {
-                    if (Btn(L(LW - 214, y + 22, 190, 76), "CLAIM\n<size=" + F(16) + ">" + Num.F(Achievements.GoldReward(S, got)) + "g · " + Achievements.ScrapReward(got) + " scrap</size>", sBtnSel))
+                    if (Btn(RightBtn(y, ch, 190, 76), "Claim\n<size=" + F(15) + ">" + Num.F(Achievements.GoldReward(S, got)) + "g · " + Achievements.ScrapReward(got) + " scrap</size>", sBtnG))
                     { Achievements.Claim(S, i); Sfx.I.Play("level", 0.6f); Sfx.I.Play("coins", 0.5f); S.Save(); }
                 }
-                else if (got < 3) Label(L(LW - 214, y + 22, 190, 76), "<color=#bbbbbb>" + Num.F(a.stat(S)) + " / " + Num.F(a.tiers[got]) + "</color>", sSmall);
-                y += 128;
+                else if (got < 3) Txt(LW - 210, y + ch / 2 - 14, 190, tier + Num.F(a.stat(S)) + " / " + Num.F(a.tiers[got]), TextStyle(fBody, 19, TextAnchor.UpperCenter, cMuted));
+                else Txt(LW - 210, y + ch / 2 - 14, 190, "<color=#FFD36B><b>Gold</b></color>", TextStyle(fBody, 21, TextAnchor.UpperCenter));
+                y += ch + 8;
             }
             return y;
         }
@@ -80,77 +72,68 @@ namespace Tavern
         float LegendsTab(float y)
         {
             var reg = Sim.Reg(S);
-            Card(y, 300);
-            Label(L(26, y + 10, LW - 52, 44), "<b>Sell the Tavern</b>", sL, Pal.H("FFD36B"));
             var next = Regions.Get(Sim.NextRegion(S));
             string body = "Sell everything and open a new tavern" + (next != reg ? " at the <b>" + next.name + "</b> (" + next.sub.ToLower() + ")" : " here, with a bigger reputation") +
                 ". You keep Reputation (+10% gold each), Legends, tavern rank, achievements, decorations, and your best hero with their gear.";
-            Label(L(26, y + 54, LW - 52, 120), body, sLT);
-            if (Sim.CanSell(S))
-            {
-                Label(L(26, y + 172, LW - 52, 40), "You'd gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (from " + Num.F(S.runGold) + " gold earned)", sLS);
-                if (Btn(L(26, y + 214, LW - 52, 72), "SELL THE TAVERN")) confirmSell = true;
-            }
-            else
-            {
-                Label(L(26, y + 172, LW - 52, 70), "<color=#FF9A6B>Defeat <b>" + reg.quests[9].name + "</b> to make your tavern famous enough to sell.</color>", sLT);
-                Label(L(26, y + 240, LW - 52, 40), "Reputation now: <b>" + S.rep + "</b>", sLS);
-            }
-            y += 310;
+            string state = Sim.CanSell(S)
+                ? "You'd gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (from " + Num.F(S.runGold) + " gold earned)."
+                : "<color=#FF9A6B>Defeat <b>" + reg.quests[9].name + "</b> to make your tavern famous enough to sell.</color> Reputation now: <b>" + S.rep + "</b>";
+            Card("sell", y, "trophy", "Sell the Tavern", new[] { body, state, Sim.CanSell(S) ? " " : null, Sim.CanSell(S) ? " " : null, Sim.CanSell(S) ? " " : null }, 10, out float h);
+            if (Sim.CanSell(S) && Btn(L(84, y + h - 86, LW - 120, 70), "Sell the tavern")) confirmSell = true;
+            y += h + 12;
 
-            y = Section(y, "Legends  <size=" + F(19) + "><color=#bbbbbb>+" + Mathf.RoundToInt((float)Legends.Gold(S) * 100) + "% gold · +" + (Legends.Success(S) * 100).ToString("0.#") + "% success</color></size>");
-            if (S.bard <= 0) { Label(L(26, y, LW - 52, 60), "<color=#bbbbbb>Build the Bard Stage (TAVERN) and the bard will sing of your victories.</color>", sLS); y += 64; }
+            y = Section(y, "Legends", "+" + Mathf.RoundToInt((float)Legends.Gold(S) * 100) + "% gold · +" + (Legends.Success(S) * 100).ToString("0.#") + "% success");
+            if (S.bard <= 0) y += Txt(20, y, LW - 40, "Build the Bard Stage (Tavern) and the bard will sing of your victories.", sSmall) + 10;
             for (int i = 0; i < reg.quests.Length; i++)
             {
                 var q = reg.quests[i];
                 bool has = S.legends.Contains(q.id);
                 if (!Sim.Unlocked(S, i) && !has) continue;
                 string bonus = q.boss ? "+10% gold, +2% success" : "+3% gold, +0.5% success";
-                string txt = has ? "<color=#FFD36B>♪ The Ballad of " + q.name + "</color>  <color=#bbbbbb>" + bonus + "</color>" : "<color=#bbbbbb>" + q.name + ": " + Mathf.Min(S.wins[i], Legends.Need(q)) + "/" + Legends.Need(q) + " wins</color>";
-                Label(L(26, y, LW - 52, 36), txt, sLS);
-                y += 38;
+                string txt = has ? "<color=#FFD36B>♪ <b>The Ballad of " + q.name + "</b></color>  <color=#C9B79A>" + bonus + "</color>" : "<color=#8A7E74>" + q.name + ": " + Mathf.Min(S.wins[i], Legends.Need(q)) + "/" + Legends.Need(q) + " wins</color>";
+                y += Txt(24, y, LW - 48, txt, sSmall) + 6;
             }
             int other = 0;
             foreach (var id in S.legends) { bool here = false; foreach (var q in reg.quests) if (q.id == id) here = true; if (!here) other++; }
-            if (other > 0) { Label(L(26, y, LW - 52, 36), "<color=#FFD36B>+ " + other + " legends from earlier taverns</color>", sLS); y += 40; }
-            y += 10;
+            if (other > 0) y += Txt(24, y, LW - 48, "<color=#FFD36B>+ " + other + " legends from earlier taverns</color>", sSmall) + 6;
+            y += 12;
 
-            Card(y, 270);
-            Label(L(26, y + 10, LW - 52, 40), "<b>Tavern records</b>", sL, Pal.H("FFE7A3"));
-            int wins = 0; foreach (int w in S.wins) wins += w;
-            string st = "Gold earned here: " + Num.F(S.runGold) + "   ·   ever: " + Num.F(S.totalGold) +
-                        "\nQuests won: " + S.st.questsWon + "   ·   lost: " + S.st.questsLost + "   ·   bosses: " + S.legendWins +
-                        "\nItems found: " + S.st.itemsFound + "   ·   epic: " + S.st.epics + "   ·   legendary: " + S.st.legendaries +
-                        "\nTaverns sold: " + S.sells + "   ·   heroes fallen: " + S.fallen.Count + "   ·   deepest floor: " + S.deepest +
-                        "\nPets found: " + S.st.petsFound + "   ·   requests: " + S.st.requests + "   ·   events: " + S.events;
-            Label(L(26, y + 52, LW - 52, 210), st, sLT);
-            y += 280;
-            return y;
+            y = Section(y, "Tavern records");
+            Card("records", y, "quest", null, new[]
+            {
+                "Gold earned here: <b>" + Num.F(S.runGold) + "</b>  ·  ever: <b>" + Num.F(S.totalGold) + "</b>",
+                "Quests won: <b>" + S.st.questsWon + "</b>  ·  lost: " + S.st.questsLost + "  ·  bosses: " + S.legendWins,
+                "Items found: " + S.st.itemsFound + "  ·  epic: " + S.st.epics + "  ·  legendary: " + S.st.legendaries,
+                "Taverns sold: " + S.sells + "  ·  heroes fallen: " + S.fallen.Count + "  ·  deepest floor: " + S.deepest,
+                "Pets found: " + S.st.petsFound + "  ·  requests: " + S.st.requests + "  ·  events: " + S.events,
+            }, 10, out float rh);
+            return y + rh + 12;
         }
 
         float SettingsTab(float y)
         {
-            Card(y, 120);
-            float bw = (LW - 64) / 2;
-            if (Btn(L(26, y + 24, bw, 72), S.sound ? "SOUND: ON" : "SOUND: OFF", S.sound ? sBtnSel : sBtnOff)) { S.sound = !S.sound; Sfx.I.Apply(S.sound); S.Save(); }
-            if (Btn(L(38 + bw, y + 24, bw, 72), S.vibrate ? "VIBRATION: ON" : "VIBRATION: OFF", S.vibrate ? sBtnSel : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
-            y += 130;
+            float bw = (LW - 18) / 2;
+            if (Btn(L(4, y, bw, 76), S.sound ? "Sound: on" : "Sound: off", S.sound ? sBtnG : sBtnOff)) { S.sound = !S.sound; Sfx.I.Apply(S.sound); S.Save(); }
+            if (Btn(L(14 + bw, y, bw, 76), S.vibrate ? "Vibration: on" : "Vibration: off", S.vibrate ? sBtnG : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
+            y += 92;
 
-            Card(y, 640);
-            Label(L(26, y + 10, LW - 52, 40), "<b>How to run a tavern</b>", sL, Pal.H("FFE7A3"));
-            string help =
-                "• Gold flows in all the time. While the game is closed you earn 60% of it, for up to 8 hours.\n" +
-                "• Quests are the best source of gold and the only source of gear. Bounties change every day, and seasonal festivals bring a special daily quest.\n" +
-                "• Adventurers wait at the door: hire the ones you like into free rooms. Better rooms bring stronger ones, and heroes resting at home slowly gain XP.\n" +
-                "• Equip weapons, armour and trinkets in HEROES. Wear 2 or 3 pieces of a set for a bonus. Sell or salvage the rest, and upgrade the best at the blacksmith.\n" +
-                "• Heroes learn a skill at levels 5, 10, 15, 20 and 25, may bring home a pet, and grow bonds (or rivalries) with the heroes they quest with.\n" +
-                "• Decorations give small permanent bonuses. Achievements and tavern rank give rewards and perks.\n" +
-                "• A failed quest wounds the party. If it was too hard for them, heroes can die.\n" +
-                "• Slay the region boss, then sell the tavern for Reputation and move on.";
-            Label(L(26, y + 52, LW - 52, 580), help, sLT);
-            y += 650;
-            Label(L(20, y, LW - 40, 40), GameInfo.Name + "  ·  v" + Application.version, sTiny, new Color(1, 1, 1, 0.5f));
-            return y + 50;
+            y = Section(y, "How to run a tavern");
+            string[] help =
+            {
+                "Gold flows in all the time. While the game is closed you earn 60% of it, for up to 8 hours.",
+                "Quests are the best source of gold and the only source of gear. Bounties change every day, and festivals bring a special daily quest.",
+                "Adventurers wait at the door: hire the ones you like into free rooms. Better rooms bring stronger ones, and heroes resting at home slowly gain XP.",
+                "Guest requests: guests in the common room ask for meals, an escort, a trophy, or offer an heirloom. Serve them in Tavern for rewards.",
+                "Equip weapons, armour and trinkets on heroes. Wear 2 or 3 pieces of a set for a bonus. Sell or salvage the rest, and upgrade the best at the blacksmith.",
+                "Heroes learn a skill at levels 5, 10, 15, 20 and 25, may bring home a pet, and grow bonds (or rivalries) with the heroes they quest with.",
+                "A failed quest wounds the party. If it was too hard for them, heroes can die.",
+                "Slay the region boss, then sell the tavern for Reputation and move on.",
+            };
+            foreach (var l in help) y += Txt(24, y, LW - 48, "•  " + l, sBody) + 10;
+            y += 10;
+            y += Txt(20, y, LW - 40, GameInfo.Name + "  ·  v" + Application.version, TextStyle(fBody, 17, TextAnchor.UpperCenter, new Color(1, 1, 1, 0.4f))) + 10;
+            y += Txt(20, y, LW - 40, "Fonts: Cardo and Alegreya Sans (SIL Open Font License).", TextStyle(fBody, 15, TextAnchor.UpperCenter, new Color(1, 1, 1, 0.3f))) + 10;
+            return y;
         }
     }
 }

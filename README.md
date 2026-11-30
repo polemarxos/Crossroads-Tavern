@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** v0.3.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
+> **Status:** v0.4.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -107,10 +107,10 @@ Assets/Tavern/
 │   ├── Figures.cs           # Low-poly heroes, patrons and staff
 │   ├── MeshKit.cs           # Procedural low-poly mesh builder
 │   ├── Sfx.cs               # Synthesised sound and lute music
-│   ├── GameManager.cs       # Game loop and actions
-│   └── GameManager.UI.cs    # All screens (portrait)
+│   ├── GameManager*.cs      # Game loop, actions and all screens (portrait IMGUI)
+│   ├── PostFX.cs            # Bloom, colour grading, vignette
 ├── Editor/TavernBuild.cs    # Project setup + CI build entry point
-├── Resources/               # Shaders
+├── Resources/               # Shaders, UI skin + icons (tools/make_ui.py), fonts (OFL, see Licenses/)
 └── Icon/                    # App icon (tools/make_icon.py)
 ```
 
