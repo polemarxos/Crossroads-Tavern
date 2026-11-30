@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** Pre-production. No playable build yet.
+> **Status:** v0.1.0, the first playable build. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -51,15 +51,15 @@ Limited-time events such as a harvest festival or a dragon sighting, each with i
 
 ## MVP Scope
 
-- [ ] One tavern interior (low-poly 3D, KayKit style)
-- [ ] 4 room tiers
-- [ ] Kitchen with basic food buffs
-- [ ] Quest board with 10 quests
-- [ ] 3 hero classes: **Warrior**, **Ranger**, **Mage**
-- [ ] Real-time quest timers + offline progress
-- [ ] Returning-party loot reveal
-- [ ] Save / load system
-- [ ] One prestige region (Mountain Pass)
+- [x] One tavern interior (low-poly 3D cutaway, built from code)
+- [x] 4 room tiers
+- [x] Kitchen with basic food buffs
+- [x] Quest board with 10 quests
+- [x] 3 hero classes: **Warrior**, **Ranger**, **Mage**
+- [x] Real-time quest timers + offline progress
+- [x] Returning-party loot reveal
+- [x] Save / load system
+- [x] One prestige region (Mountain Pass)
 
 ## Monetization (optional)
 
@@ -76,22 +76,27 @@ No energy systems and no pay-to-win.
 |---|---|
 | Engine | Unity |
 | Platform | Android |
-| Art | Low-poly 3D (KayKit assets) |
+| Art | Low-poly 3D, generated from code (no asset packs) |
 | CI/CD | GitHub Actions + [GameCI](https://game.ci) |
 
-## Project Structure (planned)
+## Project Structure
 
 ```
-Assets/
+Assets/Tavern/
 ├── Scripts/
-│   ├── Core/        # Game loop, save system, offline progress
-│   ├── Tavern/      # Rooms, kitchen, cellar, bard stage
-│   ├── Heroes/      # Roster, classes, leveling, gear
-│   ├── Quests/      # Quest board, timers, resolution
-│   └── UI/
-├── Prefabs/
-├── Scenes/
-└── Art/
+│   ├── Core.cs              # Boot, number formatting, clock
+│   ├── Data.cs              # Classes, quirks, room tiers, regions + quests, loot
+│   ├── State.cs             # Save data (JSON in PlayerPrefs)
+│   ├── Sim.cs               # Economy, quests, offline progress, prestige
+│   ├── TavernView.cs        # The 3D cutaway tavern, camera, taps
+│   ├── Figures.cs           # Low-poly heroes, patrons and staff
+│   ├── MeshKit.cs           # Procedural low-poly mesh builder
+│   ├── Sfx.cs               # Synthesised sound and lute music
+│   ├── GameManager.cs       # Game loop and actions
+│   └── GameManager.UI.cs    # All screens (portrait)
+├── Editor/TavernBuild.cs    # Project setup + CI build entry point
+├── Resources/               # Shaders
+└── Icon/                    # App icon (tools/make_icon.py)
 ```
 
 ---
