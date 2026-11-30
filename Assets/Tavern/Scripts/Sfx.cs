@@ -14,7 +14,8 @@ namespace Tavern
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource[] pool;
         int next;
-        AudioSource fire, crowd, lute;
+        AudioSource fire, crowd, lute, rainSrc;
+        public float rainLevel;
         readonly System.Random rng = new System.Random(11);
         public float crowdLevel = 0.2f;
 
@@ -32,6 +33,7 @@ namespace Tavern
             fire = Loop("fire", 0.09f);
             crowd = Loop("crowd", 0.05f);
             lute = Loop("lute", 0.2f);
+            rainSrc = Loop("rainloop", 0f);
         }
 
         AudioSource Loop(string clip, float vol)
@@ -62,6 +64,7 @@ namespace Tavern
         {
             float dt = Time.unscaledDeltaTime;
             crowd.volume = Mathf.MoveTowards(crowd.volume, 0.03f + crowdLevel * 0.08f, dt * 0.2f);
+            rainSrc.volume = Mathf.MoveTowards(rainSrc.volume, rainLevel * 0.22f, dt * 0.15f);
         }
 
         float N() => (float)(rng.NextDouble() * 2.0 - 1.0);
@@ -200,6 +203,26 @@ namespace Tavern
                 cf += (N() - cf) * 0.35f;
                 return lp2 * 2.2f + cf * crack * 0.5f;
             }, true);
+
+            float r1 = 0f, r2 = 0f;
+            Synth("rainloop", 6f, t =>
+            {
+                r1 += (N() - r1) * 0.6f;
+                r2 += (r1 - r2) * 0.25f;
+                float drip = rng.NextDouble() < 0.0015 ? N() * 0.5f : 0f;
+                return (r1 - r2) * 0.9f + drip * 0.3f;
+            }, true);
+            {
+                // distant thunder: low rumble with a crack at the start
+                float b1 = 0f, b2 = 0f;
+                Synth("thunder", 3.5f, t =>
+                {
+                    b1 += (N() - b1) * 0.02f;
+                    b2 += (b1 - b2) * 0.03f;
+                    float crack = t < 0.15f ? N() * (1 - t / 0.15f) * 0.5f : 0f;
+                    return (b2 * 9f * Env(t, 0.05f, 0.9f) + crack) * (0.7f + 0.3f * Mathf.Sin(TAU * 3f * t));
+                });
+            }
 
             float c1 = 0f, c2 = 0f;
             Synth("crowd", 8f, t =>

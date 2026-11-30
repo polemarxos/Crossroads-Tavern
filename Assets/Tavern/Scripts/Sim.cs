@@ -39,7 +39,7 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul;
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s));
 
         public static double Rent(State s)
         {
@@ -103,7 +103,7 @@ namespace Tavern
             return true;
         }
 
-        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul;
+        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul * Staff.TipMul(s);
         public static int Parties(State s) => s.board + Rank.ExtraBoard(s);
 
         // ---------------- heroes ----------------
@@ -157,7 +157,7 @@ namespace Tavern
         public static bool Unlocked(State s, int qi) => qi == 0 || s.wins[qi - 1] > 0;
 
         public static QuestDef DefFor(State s, ActiveQuest a) =>
-            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
+            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : a.kind == 5 ? WorldBoss.Def(s) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
 
         public static double PartyPower(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
         {
@@ -294,6 +294,17 @@ namespace Tavern
             var list = new List<Hero>();
             foreach (int id in a.heroes) { var h = s.HeroById(id); if (h != null) list.Add(h); }
             return list;
+        }
+
+        public static QuestResult ResolveBoss(State s, ActiveQuest a)
+        {
+            var party = PartyOf(s, a);
+            var m = Skills.For(s, party);
+            s.active.Remove(a);
+            var res = WorldBoss.Resolve(s, a, party, m);
+            GiveXp(s, party, res.xp, m, res);
+            Rank.Add(s, 40);
+            return res;
         }
 
         /// <summary>Quests and bounties: one roll, loot, XP, wounds or death.</summary>
@@ -448,6 +459,9 @@ namespace Tavern
                 st = s.st, rank = s.rank, rankXp = s.rankXp, ach = s.ach, decor = s.decor,
                 events = s.events, bestLevel = s.bestLevel, bestSworn = s.bestSworn, seasonDay = s.seasonDay, playerName = s.playerName,
                 deepest = s.deepest,
+                loginDay = s.loginDay, streak = s.streak, taskDay = s.taskDay, taskClaimed = s.taskClaimed, taskType = s.taskType, taskTarget = s.taskTarget, taskBase = s.taskBase,
+                weekKey = s.weekKey, weekType = s.weekType, weekClaimed = s.weekClaimed, weekTarget = s.weekTarget, weekBase = s.weekBase,
+                bossWeek = s.bossWeek, bossDmg = s.bossDmg, bossClaim = s.bossClaim,
             };
             fresh.gold = 30 * Regions.Get(fresh.region).goldMul;
             if (keep != null)

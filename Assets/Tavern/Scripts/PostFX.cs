@@ -6,7 +6,7 @@ namespace Tavern
     [RequireComponent(typeof(Camera))]
     public class PostFX : MonoBehaviour
     {
-        public float threshold = 0.72f, intensity = 0.9f, contrast = 1.08f, saturation = 1.12f, vignette = 0.9f;
+        public float threshold = 0.95f, intensity = 0.55f, contrast = 1.05f, saturation = 1.06f, vignette = 0.85f;
         public Color tint = new Color(1.03f, 1.0f, 0.95f);
         Material mat;
         const int Iterations = 4;

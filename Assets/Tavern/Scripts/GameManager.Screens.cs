@@ -12,6 +12,11 @@ namespace Tavern
             var reg = Sim.Reg(S);
             float y = BeginPanel("Quest Board", reg.name + "  ·  parties out " + S.active.Count + " / " + Sim.Parties(S), "quest");
 
+            y = Section(y, "Story", Sim.Reg(S).name);
+            y = StoryCard(y);
+            y = Section(y + 4, "World boss", "this week, together with every innkeeper");
+            y = BossCard(y);
+
             var se = Seasons.Current();
             if (se != null)
             {
@@ -134,6 +139,7 @@ namespace Tavern
             if (m.loot > 0.001f) bonus += "+" + Mathf.RoundToInt(m.loot * 100) + "% extra loot";
             if (bonus.Length > 0) ty += Txt(22, ty, LW - 44, "<color=#8CC8FF>" + bonus + "</color>", sSmall) + 2;
             ty += Txt(22, ty, LW - 44, danger ? "<color=#FF8A70><b>Danger!</b> The party is too weak. Heroes may die if this fails.</color>" : list.Count > 0 ? "If it fails, heroes come back wounded." : "Pick up to 3 heroes below.", sSmall) + 2;
+            if (selKind == 5) ty += Txt(22, ty, LW - 44, "<color=#FF9A6B>World boss: nobody dies. The stronger the party (compared with your best quest), the more damage it deals.</color>", sSmall) + 2;
             if (selKind == 2) ty += Txt(22, ty, LW - 44, "<color=#C58CFF>After each floor you choose: go deeper or come home. A failed floor loses half the loot.</color>", sSmall) + 2;
             cardH["qsum"] = ty - top + 14;
             y = ty + 26;
@@ -221,6 +227,8 @@ namespace Tavern
                 y = UpgradeCard("u_cook", y, "meal", "Hire a Cook", S.cook ? "Keeps the pantry stocked, even while you're away (" + (Sim.CookRate(S) * 60).ToString("0.#") + " meals/min)." : "Cooks meals automatically, even while you're away.", null, Sim.CookPrice(S), S.cook, () => Sim.BuyCook(S), "The cook is hired!");
             y = UpgradeCard("u_brewer", y, "coin", "Hire a Brewer", S.brewer ? "The common room earns 50% more." : "+50% common room income.", S.brewer ? null : "Common room ×1.5", Sim.BrewerPrice(S), S.brewer, () => Sim.BuyBrewer(S), "The brewer is hired!");
 
+            y = StaffSection(y);
+            y = StableSection(y);
             y = Section(y + 6, "Decorations", S.decor.Count + "/" + Decor.All.Length + " · kept when you sell");
             for (int i = 0; i < Decor.All.Length; i++)
             {

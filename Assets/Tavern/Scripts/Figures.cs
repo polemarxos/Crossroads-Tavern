@@ -160,7 +160,26 @@ namespace Tavern
             return mb.Build("merchant");
         }
 
-        public enum Worker { Innkeeper, Cook, Brewer, Smith }
+        public static Mesh Horse(int breed)
+        {
+            var mb = new MB();
+            Color c = Stable.Coat[breed], mane = breed == 3 || breed == 4 ? Pal.H("F1E6D0") : Pal.H("2B1E14");
+            float s = breed == 0 ? 0.75f : breed == 2 ? 1.12f : 1f;
+            var m = Matrix4x4.Scale(Vector3.one * s);
+            Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 1.0f, 0)), new Vector3(0.5f, 0.5f, 1.3f), c);                   // body
+            for (int k = 0; k < 4; k++)
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(k % 2 == 0 ? -0.17f : 0.17f, 0.38f, k < 2 ? -0.5f : 0.5f)), new Vector3(0.13f, 0.76f, 0.13f), c * 0.9f);
+            Kit.Box(mb, m * Matrix4x4.TRS(new Vector3(0, 1.45f, -0.72f), Quaternion.Euler(-35, 0, 0), Vector3.one), new Vector3(0.28f, 0.7f, 0.32f), c);   // neck
+            Kit.Box(mb, m * Matrix4x4.TRS(new Vector3(0, 1.75f, -1.0f), Quaternion.Euler(20, 0, 0), Vector3.one), new Vector3(0.26f, 0.28f, 0.55f), c);   // head
+            Kit.Box(mb, m * Matrix4x4.TRS(new Vector3(0, 1.62f, -0.6f), Quaternion.Euler(-35, 0, 0), Vector3.one), new Vector3(0.08f, 0.75f, 0.2f), mane);
+            Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, 1.1f, 0.65f), Quaternion.Euler(150, 0, 0), Vector3.one), 5, 0.09f, 0.02f, 0.6f, mane, 0.05f, 3); // tail
+            for (int k = 0; k < 2; k++) Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(k == 0 ? -0.08f : 0.08f, 1.9f, -0.85f)), 3, 0.04f, 0f, 0.14f, c, 0.05f, 4 + k);
+            if (breed == 2) Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 1.27f, -0.05f)), new Vector3(0.54f, 0.06f, 0.6f), Pal.H("8E1E3A")); // caparison
+            if (breed == 4) Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, 1.92f, -1.2f), Quaternion.Euler(-60, 0, 0), Vector3.one), 6, 0.05f, 0f, 0.4f, Pal.H("FFD36B"), 0.03f, 6); // horn
+            return mb.Build("horse");
+        }
+
+        public enum Worker { Innkeeper, Cook, Brewer, Smith, Barmaid, Bouncer, Scout, Stablehand }
 
         public static Mesh Staff(Worker w)
         {
@@ -176,6 +195,30 @@ namespace Tavern
                     Base(mb, Pal.H("4A3B2E"), Pal.H("EDEDED"), Skins[2], Hair[0], Pal.H("C8483A"), false, 23);
                     Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.1f, 0)), 8, 0.2f, 0.26f, 0.3f, Color.white, 0.03f, 24);         // chef hat
                     Kit.Box(mb, Kit.TRS(new Vector3(0.35f, 0.65f, -0.1f), Quaternion.Euler(0, 0, -30), Vector3.one), new Vector3(0.04f, 0.5f, 0.04f), Pal.H("8A5A2B")); // ladle
+                    break;
+                case Worker.Barmaid:
+                    Base(mb, Pal.H("4A3B2E"), Pal.H("8E1E3A"), Skins[4], Hair[3], Pal.H("F1E6D0"), true, 61);
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0, 0.45f, -0.2f)), new Vector3(0.34f, 0.42f, 0.03f), Pal.H("F1E6D0"));
+                    Kit.Ico(mb, Kit.TRS(new Vector3(0, 1.0f, 0.18f), Quaternion.identity, new Vector3(0.15f, 0.2f, 0.15f)), 1, Hair[3], 0.05f, 0.05f, 62); // bun
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.33f, 0.62f, -0.12f)), 8, 0.22f, 0.22f, 0.03f, Pal.H("8A5A33"), 0.05f, 63);        // tray
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.3f, 0.65f, -0.12f)), 6, 0.06f, 0.06f, 0.14f, Pal.H("E3A23A"), 0.05f, 64);
+                    break;
+                case Worker.Bouncer:
+                    Base(mb, Pal.H("2B2B33"), Pal.H("3A3D42"), Skins[3], Hair[4], Pal.H("6B4423"), false, 65);
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.36f, 0)), 7, 0.3f, 0.32f, 0.48f, Pal.H("3A3D42"), 0.05f, 66);              // big chest
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0, 0.62f, -0.24f)), new Vector3(0.5f, 0.12f, 0.12f), Pal.H("3A3D42"));             // crossed arms
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.78f, -0.18f)), 6, 0.06f, 0.15f, 0.2f, Hair[4], 0.05f, 67);
+                    break;
+                case Worker.Scout:
+                    Base(mb, Pal.H("4A3B2E"), Pal.H("5E7A4A"), Skins[1], Hair[1], Pal.H("6B4423"), false, 68);
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.06f, 0)), 8, 0.32f, 0.3f, 0.03f, Pal.H("6B4423"), 0.05f, 69);
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.08f, 0)), 7, 0.18f, 0.12f, 0.16f, Pal.H("6B4423"), 0.05f, 70);
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.3f, 0.72f, -0.12f), Quaternion.Euler(0, 0, -50), Vector3.one), new Vector3(0.05f, 0.34f, 0.05f), Pal.H("C9A23B")); // spyglass
+                    break;
+                case Worker.Stablehand:
+                    Base(mb, Pal.H("4A3B2E"), Pal.H("A9773F"), Skins[0], Hair[2], Pal.H("6B4423"), false, 71);
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.08f, 0)), 8, 0.3f, 0.26f, 0.12f, Pal.H("D9B95A"), 0.05f, 72);              // straw hat
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.36f, 0.6f, -0.05f), Quaternion.Euler(0, 0, -10), Vector3.one), new Vector3(0.04f, 1.1f, 0.04f), Pal.H("8A5A33")); // pitchfork
                     break;
                 case Worker.Smith:
                     Base(mb, Pal.H("3A2A1E"), Pal.H("5A5F66"), Skins[3], Hair[4], Pal.H("3A2A1E"), false, 27);

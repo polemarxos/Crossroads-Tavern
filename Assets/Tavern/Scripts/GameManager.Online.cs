@@ -63,6 +63,20 @@ namespace Tavern
             }
             mq.Tick();
             if (lbDirty && mq.Connected) PublishLb();
+            if (mq.Connected && subscribed && bossSubWeek != WorldBoss.Week)
+            {
+                if (bossSubWeek != 0) mq.Unsubscribe(Base + "boss/" + bossSubWeek + "/+");
+                bossSubWeek = WorldBoss.Week;
+                bossBoard.Clear();
+                mq.Subscribe(Base + "boss/" + bossSubWeek + "/+");
+                bossDirty = true;
+            }
+            if (bossDirty && mq.Connected && S.bossDmg > 0 && S.bossWeek == WorldBoss.Week)
+            {
+                bossDirty = false;
+                mq.Publish(Base + "boss/" + S.bossWeek + "/" + PlayerId, JsonUtility.ToJson(new LbEntry { n = S.playerName, r = S.bossDmg, v = 1 }), true);
+                bossBoard[PlayerId] = (S.playerName, S.bossDmg);
+            }
 
             cloudT -= dt;
             if (cloudT <= 0f && mq.Connected) { cloudT = 300f; CloudSave(true); }
@@ -78,7 +92,13 @@ namespace Tavern
             {
                 try
                 {
-                    if (topic.StartsWith(Base + "lb/"))
+                    if (topic.StartsWith(Base + "boss/" + bossSubWeek + "/"))
+                    {
+                        string id = topic.Substring((Base + "boss/" + bossSubWeek + "/").Length);
+                        var e = string.IsNullOrEmpty(text) ? null : JsonUtility.FromJson<LbEntry>(text);
+                        if (e == null) bossBoard.Remove(id); else bossBoard[id] = (e.n, e.r);
+                    }
+                    else if (topic.StartsWith(Base + "lb/"))
                     {
                         string id = topic.Substring((Base + "lb/").Length);
                         if (string.IsNullOrEmpty(text)) { lb.Remove(id); continue; }
@@ -106,6 +126,7 @@ namespace Tavern
             mq.Publish(Base + "save/" + PlayerId, JsonUtility.ToJson(S), true);
             PlayerPrefs.SetString("cloud_at", DateTime.Now.ToString("d MMM HH:mm")); PlayerPrefs.Save();
             if (!quiet) cloudStatus = "Saved to the cloud!";
+            bossDirty = true;
             lbDirty = true;
         }
 

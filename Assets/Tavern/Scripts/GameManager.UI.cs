@@ -214,7 +214,7 @@ namespace Tavern
             BuildStyles();
             if (Event.current.type == EventType.MouseDown) listDragged = false;
 
-            if (screen == Screen2.None && !Modal) WorldLabels();
+            if (screen == Screen2.None && !Modal) { WorldLabels(); FlushTags(); }
             Popups();
             TopBar();
             Tutorial();
@@ -240,6 +240,8 @@ namespace Tavern
             else if (reveal != null) RevealDialog();
             else if (dungeonChoice != null) DungeonDialog();
             else if (evt != null) EventDialog();
+            else if (loginOpen) LoginDialog();
+            else if (storyOpen != null) StoryDialog();
         }
 
         void TopBar()
@@ -252,7 +254,8 @@ namespace Tavern
 
             var reg = Sim.Reg(S);
             float hr = DayTime.Hour;
-            string sub = reg.name.ToUpper() + "  ·  " + DayTime.Phase(hr) + " " + System.DateTime.Now.ToString("HH:mm") + "  ·  " + Rank.Title(S.rank) + " " + S.rank;
+            var wx = Weather.Now(S);
+            string sub = reg.name.ToUpper() + "  ·  " + DayTime.Phase(hr) + " " + System.DateTime.Now.ToString("HH:mm") + (wx != Wx.Clear ? " · " + Weather.Name(wx) : "") + "  ·  " + Rank.Title(S.rank) + " " + S.rank;
             Label(R(20, y + 6, VW - 40, 26), sub, TextStyle(fBold, 16, TextAnchor.MiddleCenter, cMuted));
 
             Icon("coin", R(18, y + 40, 64, 64));
@@ -260,6 +263,8 @@ namespace Tavern
             string inc = "+" + Num.F(Sim.Income(S)) + " / sec";
             double b = Sim.Buff(S);
             if (DayTime.IncomeMul > 1) inc += "  <color=#FFB36B>" + (DayTime.Evening ? "evening rush" : "late crowd") + "</color>";
+            var wxi = Weather.Now(S);
+            if (Weather.IncomeMul(wxi) > 1) inc += "  <color=#8CC8FF>" + Weather.Name(wxi).ToLower() + " +" + Mathf.RoundToInt((float)(Weather.IncomeMul(wxi) - 1) * 100) + "%</color>";
             if (b != 1.0) inc += b > 1 ? "  <color=#9BE07A>x" + b.ToString("0.##") + "</color>" : "  <color=#FF8A70>x" + b.ToString("0.##") + "</color>";
             Label(R(92, y + 90, 360, 30), inc, TextStyle(fBody, 21, TextAnchor.MiddleLeft, cMuted));
 
@@ -355,31 +360,63 @@ namespace Tavern
             if (WorldTag(view.BoardPoint, ret ? "<b>Party back!</b>" : "<b>Quest board</b>", "quest", ret)) Open(Screen2.Quests);
             if (S.candidates.Count > 0 && Sim.FreeRoom(S) >= 0)
                 if (WorldTag(view.DoorPoint, "<b>" + S.candidates.Count + " at the door</b>", "hero", true)) Open(Screen2.Heroes);
+            if (WorldTag(view.StablePoint, S.stable > 0 ? "<b>Stable</b> · " + S.horses.Count + " horses" : "<b>Build a stable</b>", "star", false)) Open(Screen2.Tavern);
             if (S.smith > 0) if (WorldTag(view.SmithPoint, "<b>Blacksmith</b> · Lv " + S.smith, "scrap", false)) { Open(Screen2.Gear); gearTab = 1; }
             if (Sim.MerchantHere(S)) if (WorldTag(view.MerchantPoint, "<b>Merchant</b>  " + Num.Time(S.merchantUntil - Clock.Now), "chest", true)) { Open(Screen2.Gear); gearTab = 2; }
         }
 
-        /// <summary>A label pinned to a point in the 3D tavern. Returns true when tapped.</summary>
+        class Tag { public Vector2 p; public string txt, icon; public bool hi; public Rect r; }
+        readonly List<Tag> tags = new List<Tag>();
+        readonly Dictionary<string, int> tagHits = new Dictionary<string, int>();
+
+        /// <summary>
+        /// A label pinned to a point in the 3D tavern. Labels are collected first and drawn by FlushTags,
+        /// which pushes overlapping ones apart. Returns true when the label was tapped (last frame's layout).
+        /// </summary>
         bool WorldTag(Vector3 world, string txt, string icon, bool highlight)
         {
             var sp = view.ToScreen(world);
             if (sp.z < 0) return false;
-            float x = sp.x / ui, y = (UnityEngine.Screen.height - sp.y) / ui;
-            if (y < TopInset + TopH + 10 || y > NavY - 10) return false;
-            var st = TextStyle(fBody, 19, TextAnchor.MiddleCenter, highlight ? new Color(0.24f, 0.13f, 0.03f) : cCream);
-            st.wordWrap = false;
-            var size = st.CalcSize(new GUIContent(txt)) / ui;
-            float iw = icon != null ? 30 : 0;
-            float w = Mathf.Max(110, size.x + 36 + iw), h = size.y + 14;
-            x = Mathf.Clamp(x, w / 2 + 4, VW - w / 2 - 4);
-            var r = R(x - w / 2, y - h / 2, w, h);
-            GUI.color = highlight ? new Color(1, 1, 1, 0.85f + 0.15f * Mathf.Sin(Time.time * 5f)) : new Color(1, 1, 1, 0.92f);
-            GUI.Box(r, GUIContent.none, highlight ? sTagHi : sTag);
-            if (Event.current.type == EventType.Repaint) tagRects.Add(r);
-            GUI.color = Color.white;
-            if (icon != null) Icon(icon, R(x - w / 2 + 12, y - 13, 26, 26));
-            GUI.Label(R(x - w / 2 + iw + 6, y - h / 2, w - iw - 12, h), txt, st);
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+            tags.Add(new Tag { p = new Vector2(sp.x / ui, (UnityEngine.Screen.height - sp.y) / ui), txt = txt, icon = icon, hi = highlight });
+            string k = TagKey(txt);
+            if (tagHits.TryGetValue(k, out int f) && f == Time.frameCount) { tagHits.Remove(k); return true; }
+            return false;
+        }
+
+        static string TagKey(string t) => System.Text.RegularExpressions.Regex.Replace(t, "[0-9:.,]", "");
+
+        void FlushTags()
+        {
+            var placed = new List<Rect>();
+            tags.Sort((a, b) => a.p.y.CompareTo(b.p.y));
+            foreach (var t in tags)
+            {
+                var st = TextStyle(fBody, 19, TextAnchor.MiddleCenter, t.hi ? new Color(0.24f, 0.13f, 0.03f) : cCream);
+                st.wordWrap = false;
+                var size = st.CalcSize(new GUIContent(t.txt)) / ui;
+                float iw = t.icon != null ? 30 : 0;
+                float w = Mathf.Max(110, size.x + 36 + iw), h = size.y + 14;
+                float x = Mathf.Clamp(t.p.x, w / 2 + 4, VW - w / 2 - 4), y = t.p.y;
+                var r = new Rect(x - w / 2, y - h / 2, w, h);
+                for (int guard = 0; guard < 12; guard++)
+                {
+                    bool hit = false;
+                    foreach (var o in placed)
+                        if (o.Overlaps(new Rect(r.x - 4, r.y - 3, r.width + 8, r.height + 6))) { r.y = o.yMax + 4; hit = true; }
+                    if (!hit) break;
+                }
+                if (r.y < TopInset + TopH + 6 || r.yMax > NavY - 6) continue;
+                placed.Add(r);
+                t.r = R(r.x, r.y, r.width, r.height);
+                GUI.color = t.hi ? new Color(1, 1, 1, 0.85f + 0.15f * Mathf.Sin(Time.time * 5f)) : new Color(1, 1, 1, 0.92f);
+                GUI.Box(t.r, GUIContent.none, t.hi ? sTagHi : sTag);
+                GUI.color = Color.white;
+                if (Event.current.type == EventType.Repaint) tagRects.Add(t.r);
+                if (t.icon != null) Icon(t.icon, R(r.x + 12, r.y + h / 2 - 13, 26, 26));
+                GUI.Label(R(r.x + iw + 6, r.y, r.width - iw - 12, h), t.txt, st);
+                if (GUI.Button(t.r, GUIContent.none, GUIStyle.none)) tagHits[TagKey(t.txt)] = Time.frameCount + 1;
+            }
+            tags.Clear();
         }
 
         // ------------------------------------------------------------------ nav + chips

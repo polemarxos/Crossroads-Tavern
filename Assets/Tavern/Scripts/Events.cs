@@ -77,13 +77,13 @@ namespace Tavern
                     if (h == null) { s.gold = Math.Max(0, s.gold - tax * 1.5); return "Nobody was home to argue. The fine went up by half."; }
                     Busy(h, 600, "arguing with the baron");
                     if (r.NextDouble() < 0.6) return h.first + " talks the collector into a stupor. No tax today! (" + h.first + " is busy for 10 min.)";
-                    s.gold = Math.Max(0, s.gold - tax * 2);
-                    return h.first + " lost the argument. You pay double.";
+                    s.gold = Math.Max(0, s.gold - tax * (1 + Staff.LossMul(s)));
+                    return h.first + " lost the argument. You pay extra.";
                 },
             });
 
             var warrior = HomeHero(s, HeroClass.Warrior);
-            double brawlLoss = Math.Floor(gold * 0.05);
+            double brawlLoss = Math.Floor(gold * 0.05 * Staff.LossMul(s));
             list.Add(new GameEvent
             {
                 title = "Tavern Brawl!",
@@ -144,7 +144,7 @@ namespace Tavern
                         var h = HomeHero(s);
                         double bet = Math.Floor(inc * 100);
                         if (r.NextDouble() < Math.Min(0.8, 0.35 + h.level * 0.02)) { Sim.AddGold(s, bet); return h.first + " wins! You collect " + Num.F(bet) + " gold."; }
-                        s.gold = Math.Max(0, s.gold - bet * 0.5); return h.first + " loses by a hair. You lose " + Num.F(bet * 0.5) + " gold.";
+                        double lost = bet * 0.5 * Staff.LossMul(s); s.gold = Math.Max(0, s.gold - lost); return h.first + " loses by a hair. You lose " + Num.F(lost) + " gold.";
                     },
                     doB = () => "The champion leaves, undefeated and smug.",
                 });

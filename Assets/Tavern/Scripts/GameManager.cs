@@ -62,7 +62,7 @@ namespace Tavern
             view.blocks = BlocksPointer;
         }
 
-        bool Modal => reveal != null || welcome || confirmSell || dungeonChoice != null || evt != null;
+        bool Modal => reveal != null || welcome || confirmSell || dungeonChoice != null || evt != null || loginOpen || storyOpen != null;
 
         void Update()
         {
@@ -79,6 +79,7 @@ namespace Tavern
             foreach (int r in Rank.RankUps) { Toast("Tavern rank " + r + "! <b>" + Rank.Title(r) + "</b>"); Sfx.I.Play("win", 0.5f); lbDirty = true; }
             Rank.RankUps.Clear();
             NetUpdate(Time.unscaledDeltaTime);
+            LifeUpdate(Time.unscaledDeltaTime);
 
             // random events
             if (!Modal && screen == Screen2.None && S.heroes.Count > 0 && S.tut >= 99 && Clock.Now >= S.nextEvent)
@@ -145,7 +146,7 @@ namespace Tavern
             else Sfx.I.Play("ui", 0.3f, 0.6f);
         }
 
-        void Open(Screen2 sc) { screen = sc; scroll = 0; selSlot = -1; confirmDismiss = -1; }
+        void Open(Screen2 sc) { screen = sc; scroll = 0; selSlot = -1; confirmDismiss = -1; pickHorse = false; }
 
         void OnWorldTap(string id)
         {
@@ -168,6 +169,7 @@ namespace Tavern
             else if (id == "board") Open(Screen2.Quests);
             else if (id == "smith" || id == "merchant") { Open(Screen2.Gear); gearTab = id == "smith" ? 1 : 2; }
             else if (id == "door") Open(Screen2.Heroes);
+            else if (id == "stable") Open(Screen2.Tavern);
             else if (id.StartsWith("room:"))
             {
                 selRoom = int.Parse(id.Substring(5));
@@ -176,7 +178,7 @@ namespace Tavern
             }
         }
 
-        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : selKind == 4 ? DayTime.NightDef(S, selQuest) : Sim.Reg(S).quests[selQuest];
+        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : selKind == 4 ? DayTime.NightDef(S, selQuest) : selKind == 5 ? WorldBoss.Def(S) : Sim.Reg(S).quests[selQuest];
 
         void OpenQuest(int kind, int qi)
         {
@@ -234,6 +236,7 @@ namespace Tavern
                 if (cleared) { dungeonChoice = a; lastFloor = res; Sfx.I.Play("win", 0.6f); }
                 else reveals.Enqueue(res);
             }
+            else if (a.kind == 5) { reveals.Enqueue(Sim.ResolveBoss(S, a)); bossDirty = true; }
             else reveals.Enqueue(Sim.Resolve(S, a));
             S.Save();
         }

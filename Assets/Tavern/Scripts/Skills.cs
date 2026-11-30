@@ -114,6 +114,9 @@ namespace Tavern
                 m.heroPower[h.id] = own;
             }
             Bonds.Apply(s, party, m);
+            Stable.Apply(s, party, m);
+            m.success += Staff.Success(s);
+            m.time -= Weather.QuestSlow(Weather.Now(s));
             m.success += Decor.Sum(s, d => d.success);
             m.partyPower += Decor.Sum(s, d => d.power);
             m.xp += Decor.Sum(s, d => d.xp);
@@ -121,7 +124,7 @@ namespace Tavern
             guardKeep *= 1f - Decor.Sum(s, d => d.death);
             m.deathMul *= guardKeep;
             m.healMul = healKeep;
-            m.time = Mathf.Min(0.6f, m.time);
+            m.time = Mathf.Clamp(m.time, -0.3f, 0.6f);
             // legends composed by the bard
             m.success += Legends.Success(s);
             m.gold += (float)Legends.Gold(s);

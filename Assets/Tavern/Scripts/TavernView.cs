@@ -8,7 +8,7 @@ namespace Tavern
     /// Cellar below, common room + kitchen on the ground floor, six guest rooms above.
     /// Everything is generated from code and rebuilt when the matching part of the state changes.
     /// </summary>
-    public class TavernView : MonoBehaviour
+    public partial class TavernView : MonoBehaviour
     {
         public const float W = 10f, D = 5f, H = 3.2f, Wall = 0.25f;
         public const float SplitX = 1.5f;            // common room | kitchen on the ground floor
@@ -27,7 +27,7 @@ namespace Tavern
         Light sun;
         readonly List<Transform> clouds = new List<Transform>();
 
-        class Fig { public GameObject go; public Vector3 home; public float phase, yaw; public int key; }
+        class Fig { public GameObject go; public Vector3 home, target; public float phase, yaw, timer; public int key, state; }
         readonly Dictionary<int, Fig> heroFigs = new Dictionary<int, Fig>();
         readonly List<Fig> patrons = new List<Fig>();
         Fig cookFig, brewerFig, keeperFig, bardFig, smithFig;
@@ -344,6 +344,7 @@ namespace Tavern
             {
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.8f, x1 - 0.8f, (float)r.NextDouble()), 0, Mathf.Lerp(z0 + 0.8f, z1 - 0.8f, (float)r.NextDouble()));
                 if (p.x > -7.0f && p.x < 10.8f && p.z < 7.5f) continue;                      // building, pit, forge
+                if (p.x < -11.4f && p.z < -1.2f) continue;                                    // stable meadow
                 if (Mathf.Abs(p.x - Cross.x) < 2.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 2.0f)) continue; // roads
                 bool pine = reg.snow || r.NextDouble() < 0.35;
                 var m = Kit.TRS(p, (float)r.NextDouble() * 360, 1f + (float)r.NextDouble() * 0.4f);
@@ -356,6 +357,7 @@ namespace Tavern
             {
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, (float)r.NextDouble()), 0.03f, Mathf.Lerp(z0 + 0.5f, z1 - 0.5f, (float)r.NextDouble()));
                 if (p.x > -6.5f && p.x < 6f && p.z < 6.5f) continue;
+                if (p.x < -11.4f && p.z < -1.2f) continue;
                 if (Mathf.Abs(p.x - Cross.x) < 1.3f) continue;
                 if (reg.biome == 3 && r.NextDouble() < 0.5) { Grave(mb, p, r.Next()); continue; }
                 if (r.NextDouble() < (reg.biome == 2 ? 0.7 : 0.4)) Kit.Rock(mb, Kit.TRS(p, 0, 1), r.Next(), 0.4f + (float)r.NextDouble() * 0.5f);
@@ -374,9 +376,10 @@ namespace Tavern
             for (int i = 0; i < 9; i++)
             {
                 float x = -30 + i * 8 + (float)r.NextDouble() * 3, z = 34 + (float)r.NextDouble() * 10;
-                float h = reg.snow ? 14 + (float)r.NextDouble() * 12 : 6 + (float)r.NextDouble() * 6;
+                float h = reg.snow ? 14 + (float)r.NextDouble() * 12 : 7 + (float)r.NextDouble() * 6;
                 Color hc = reg.snow ? Pal.H("7D8FB0") : reg.biome == 2 ? Pal.H("D9A55E") : reg.biome == 3 ? Pal.H("2E3346") : Pal.H("3F6B4A");
-                Kit.Cone(mb, Matrix4x4.Translate(new Vector3(x, -6, z)), 6, h * 0.8f, reg.snow ? 0f : h * 0.15f, h + 6, hc, 0.08f, i);
+                if (reg.snow || reg.biome == 3) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(x, -6, z)), 6, h * 0.8f, 0f, h + 6, hc, 0.08f, i);
+                else Kit.Ico(mb, Kit.TRS(new Vector3(x, -6, z), Quaternion.identity, new Vector3(h * 1.1f, h + 5, h * 0.8f)), 1, hc, 0.12f, 0.08f, i);
                 if (reg.snow) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(x, -6 + (h + 6) * 0.68f, z)), 6, h * 0.8f * 0.32f, 0f, (h + 6) * 0.32f, Color.white, 0.03f, i);
             }
 
@@ -422,6 +425,7 @@ namespace Tavern
                 {
                     Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.4f, x1 - 0.4f, (float)r.NextDouble()), 0.04f, Mathf.Lerp(z0 + 0.4f, z1 - 0.4f, (float)r.NextDouble()));
                     if (p.x > -5.6f && p.x < 5.6f && p.z < 5.6f) continue;
+                    if (p.x < -11.6f && p.z < -1.6f) continue;
                     if (Mathf.Abs(p.x - Cross.x) < 1.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 1.1f)) continue;
                     if (p.x > 6f && p.x < 10.2f && p.z > 0.2f && p.z < 4.2f) continue;
                     Kit.Grass(gm, p, r.Next(), gc);
@@ -1408,6 +1412,7 @@ namespace Tavern
 
             UpdateMeals();
             UpdateDay();
+            UpdateLife(dt);
             SyncHeroes();
             UpdateWalkers(dt);
 
@@ -1417,8 +1422,7 @@ namespace Tavern
 
             // idle animation
             float t = Time.time;
-            foreach (var f in heroFigs.Values) Bob(f, t, 1f);
-            foreach (var f in patrons) Bob(f, t, 0.8f, 0.42f);
+            foreach (var f in heroFigs.Values) Pace(f, t);
             if (cookFig != null) { Bob(cookFig, t, 2f); cookFig.go.transform.position = cookFig.home + new Vector3(Mathf.Sin(t * 0.6f) * 0.5f, 0, 0); }
             if (brewerFig != null) Bob(brewerFig, t, 1.2f);
             if (keeperFig != null) { Bob(keeperFig, t, 1f); keeperFig.go.transform.position = keeperFig.home + new Vector3(Mathf.Sin(t * 0.35f) * 0.9f, 0, 0); }
@@ -1454,9 +1458,9 @@ namespace Tavern
             K(0f,    "070B1E", "16213E", "7F92D0", 0.32f, "2A3458", "1E2438", "100C0A"),
             K(4.5f,  "0A1026", "1E2848", "7F92D0", 0.30f, "2A3458", "1E2438", "100C0A"),
             K(6f,    "2A3460", "E88A6A", "FF9A6A", 0.55f, "5A5A80", "6A5050", "2A1E18"),
-            K(8.5f,  "4F8FD4", "CFE5F2", "FFE8C8", 1.05f, "9AB0D0", "9A9080", "3A2E28"),
-            K(13f,   "3B82D6", "BFE0F8", "FFF6E6", 1.15f, "A8C0E0", "A09888", "3E322A"),
-            K(17f,   "4A6FB0", "F0C890", "FFD8A0", 1.0f,  "9CA0B8", "A08870", "3E322A"),
+            K(8.5f,  "4F8FD4", "CFE5F2", "FFE8C8", 0.88f, "7E90AC", "847A6C", "34291F"),
+            K(13f,   "3B82D6", "BFE0F8", "FFF6E6", 0.92f, "8494B0", "86806E", "382C24"),
+            K(17f,   "4A6FB0", "F0C890", "FFD8A0", 0.85f, "7E82A0", "8A725E", "3A2E28"),
             K(19f,   "2B3A67", "E8946B", "FFB070", 0.85f, "8C8AA8", "8A6E5C", "3A2E28"),
             K(20.5f, "171C40", "6A3E62", "FF8A60", 0.45f, "4A4A70", "4A3A40", "1E1612"),
             K(22f,   "070B1E", "16213E", "7F92D0", 0.32f, "2A3458", "1E2438", "100C0A"),
@@ -1506,7 +1510,7 @@ namespace Tavern
         void UpdateDay()
         {
             if (curReg == null || skyMesh == null) return;
-            float h = DayTime.Hour;
+            float h = DayTime.VisualHour;
             int k = 0;
             while (k < Keys.Length - 2 && h >= Keys[k + 1].h) k++;
             var a = Keys[k]; var b = Keys[k + 1];
@@ -1517,14 +1521,20 @@ namespace Tavern
             top = Color.Lerp(top, curReg.sky, 0.2f); low = Color.Lerp(low, curReg.skyLow, 0.15f);
             float night = DayTime.Night01(h);
 
-            int key = Mathf.RoundToInt(h * 60f);
+            var wx = Weather.Now(S);
+            float gloom = wx == Wx.Cloudy ? 0.25f : wx == Wx.Rain ? 0.45f : wx == Wx.Fog ? 0.35f : wx == Wx.Storm ? 0.65f : wx == Wx.Snow ? 0.35f : 0f;
+            int key = Mathf.RoundToInt(h * 60f) + (int)wx * 100000;
             if (key != dayKey)
             {
                 dayKey = key;
+                Color grey = new Color(0.42f, 0.45f, 0.5f) * Mathf.Lerp(1f, 0.35f, night);
+                top = Color.Lerp(top, grey, gloom); low = Color.Lerp(low, grey * 1.15f, gloom);
                 skyMesh.colors = new[] { low, low, top, top };
+                RenderSettings.fogStartDistance = wx == Wx.Fog ? 30 : wx == Wx.Rain || wx == Wx.Storm || wx == Wx.Snow ? 55 : 72;
+                RenderSettings.fogEndDistance = wx == Wx.Fog ? 95 : wx == Wx.Rain || wx == Wx.Storm || wx == Wx.Snow ? 120 : 140;
                 sun.color = Color.Lerp(a.sun, b.sun, t);
                 float bi = curReg.biome == 3 ? 0.8f : 1f;
-                sun.intensity = Mathf.Lerp(a.si, b.si, t) * bi;
+                sun.intensity = baseSun = Mathf.Lerp(a.si, b.si, t) * bi * (1f - gloom * 0.75f);
                 // sun arcs from the left in the morning to the right in the evening; the moon hangs high at night
                 float dayT = Mathf.Clamp01((h - 5f) / 16f);
                 float elev = Mathf.Lerp(18f, 58f, Mathf.Sin(dayT * Mathf.PI));
@@ -1536,10 +1546,12 @@ namespace Tavern
                 RenderSettings.ambientSkyColor = Color.Lerp(a.amb, b.amb, t);
                 RenderSettings.ambientEquatorColor = Color.Lerp(a.eq, b.eq, t);
                 RenderSettings.ambientGroundColor = Color.Lerp(a.gr, b.gr, t);
+                RenderSettings.ambientSkyColor *= 1f - gloom * 0.3f;
+                RenderSettings.ambientEquatorColor *= 1f - gloom * 0.25f;
                 RenderSettings.fogColor = Color.Lerp(top, low, 0.55f);
                 // lanterns, candles and windows glow more at night
                 mGlow.color = new Color(1, 1, 1, Mathf.Lerp(0.6f, 1.15f, night));
-                mStars.color = new Color(1, 1, 1, night);
+                mStars.color = new Color(1, 1, 1, night * (1f - gloom));
                 foreach (var l in fireLights) if (l != null) l.range = Mathf.Lerp(7f, 9f, night);
             }
         }

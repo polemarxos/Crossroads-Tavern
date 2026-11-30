@@ -302,7 +302,11 @@ namespace Tavern
                 }
         }
 
-        public static void Forget(State s, int heroId) => s.bonds.RemoveAll(b => b.a == heroId || b.b == heroId);
+        public static void Forget(State s, int heroId)
+        {
+            s.bonds.RemoveAll(b => b.a == heroId || b.b == heroId);
+            foreach (var x in s.horses) if (x.owner == heroId) x.owner = 0;   // their horse waits in the stable
+        }
     }
 
     // ------------------------------------------------------------------ seasons

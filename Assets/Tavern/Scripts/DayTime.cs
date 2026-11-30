@@ -10,6 +10,9 @@ namespace Tavern
     public static class DayTime
     {
         public static float Hour => (float)DateTime.Now.TimeOfDay.TotalHours;
+        /// <summary>Settings › sky preview: shows another time of day in the 3D view only (gameplay keeps the real clock).</summary>
+        public static float Preview = -1f;
+        public static float VisualHour => Preview >= 0 ? Preview : Hour;
 
         public static string Phase(float h) =>
             h < 5 ? "Night" : h < 7 ? "Dawn" : h < 12 ? "Morning" : h < 17 ? "Afternoon" : h < 21 ? "Evening" : "Night";

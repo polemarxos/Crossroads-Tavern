@@ -72,6 +72,7 @@ namespace Tavern
             float y = BeginPanel(h.Name, ClassInfo.Name(h.cls) + " · Lv " + h.level + " · power " + Num.F(Sim.Power(h)) + (h.room >= 0 ? " · room " + (h.room + 1) : ""), ClassIcon(h.cls));
 
             if (selSlot >= 0) { y = ItemPicker(y, h); EndPanel(y); return; }
+            if (pickHorse) { y = HorsePicker(y, h); EndPanel(y); return; }
 
             bool maxed = h.level >= Sim.MaxLevel(S);
             Card("hd_stats", y, "_", "Level " + h.level + (maxed ? " (max)" : ""), new[]
@@ -103,6 +104,7 @@ namespace Tavern
                 if (n == 0) continue;
                 y += Txt(22, y, LW - 44, "<color=#7FE0C8><b>" + Sets.Name[k] + "</b> " + n + "/3</color>   <color=" + (n >= 2 ? "#9BE07A" : "#8A7E74") + ">2: " + Sets.Two[k] + "</color>   <color=" + (n >= 3 ? "#9BE07A" : "#8A7E74") + ">3: " + Sets.Three[k] + "</color>", sSmall) + 6;
             }
+            y = HorseRow(y, h);
             float bw = (LW - 18) / 2;
             if (Btn(L(4, y + 4, bw, 70), "Auto-equip best", sBtn)) { Gear.AutoEquip(S, h); Sfx.I.Play("hammer", 0.4f); S.Save(); }
             if (Btn(L(14 + bw, y + 4, bw, 70), "Take all off", sBtnDark)) { Gear.Unequip(S, h); S.Save(); }

@@ -11,15 +11,17 @@ namespace Tavern
         {
             int claim = Achievements.Claimable(S);
             float y = BeginPanel("More", Rank.Title(S.rank) + "  ·  tavern rank " + S.rank, "more");
-            string[] tabs = { claim > 0 ? "Progress ★" : "Progress", Sim.CanSell(S) ? "Legends ★" : "Legends", "Online", "Settings" };
-            float tw = (LW - 38) / 4;
-            for (int t = 0; t < 4; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 58), tabs[t], moreTab == t ? sTabOn : sTabOff)) { moreTab = t; scroll = 0; }
+            bool daily = Goals.LoginPending(S) || (Goals.DailyDone(S, 0) && !Goals.Claimed(S, 0)) || (Goals.DailyDone(S, 1) && !Goals.Claimed(S, 1)) || (Goals.DailyDone(S, 2) && !Goals.Claimed(S, 2));
+            string[] tabs = { claim > 0 ? "Progress★" : "Progress", daily ? "Daily★" : "Daily", Sim.CanSell(S) ? "Legends★" : "Legends", "Online", "Settings" };
+            float tw = (LW - 48) / 5;
+            for (int t = 0; t < 5; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 58), tabs[t], moreTab == t ? sTabOn : sTabOff)) { moreTab = t; scroll = 0; }
             y += 74;
             switch (moreTab)
             {
                 case 0: y = ProgressTab(y); break;
-                case 1: y = LegendsTab(y); break;
-                case 2: y = OnlineTab(y); break;
+                case 1: y = DailyTab(y); break;
+                case 2: y = LegendsTab(y); break;
+                case 3: y = OnlineTab(y); break;
                 default: y = SettingsTab(y); break;
             }
             EndPanel(y);
@@ -116,6 +118,14 @@ namespace Tavern
             if (Btn(L(4, y, bw, 76), S.sound ? "Sound: on" : "Sound: off", S.sound ? sBtnG : sBtnOff)) { S.sound = !S.sound; Sfx.I.Apply(S.sound); S.Save(); }
             if (Btn(L(14 + bw, y, bw, 76), S.vibrate ? "Vibration: on" : "Vibration: off", S.vibrate ? sBtnG : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
             y += 92;
+
+            y = Section(y, "Sky preview", "see other times of day · gameplay keeps your real clock");
+            string[] pn = { "Auto", "Dawn", "Day", "Evening", "Night" };
+            float[] ph = { -1f, 6.2f, 13f, 19.3f, 23f };
+            float pw = (LW - 48) / 5;
+            for (int i = 0; i < 5; i++)
+                if (Btn(L(4 + i * (pw + 10), y, pw, 60), pn[i], Mathf.Approximately(DayTime.Preview, ph[i]) ? sTabOn : sTabOff)) DayTime.Preview = ph[i];
+            y += 76;
 
             y = Section(y, "How to run a tavern");
             string[] help =
