@@ -98,7 +98,28 @@ namespace Tavern
                 m.xp += Gear.AffixSum(s, h, Affix.Wisdom) / 100f;
                 m.time += Gear.AffixSum(s, h, Affix.Swift) / 100f;
             }
-            m.deathMul = guardKeep;
+            foreach (var h in party)
+            {
+                Sets.Apply(s, h, m);
+                float own = m.heroPower.TryGetValue(h.id, out var o) ? o : 0f;
+                switch (h.pet)
+                {
+                    case 0: own += 0.08f; break;
+                    case 1: m.gold += 0.1f; break;
+                    case 2: m.success += 0.03f; break;
+                    case 3: m.xp += 0.15f; break;
+                    case 4: m.loot += 0.15f; break;
+                    case 5: own += 0.1f; m.success += 0.05f; break;
+                }
+                m.heroPower[h.id] = own;
+            }
+            Bonds.Apply(s, party, m);
+            m.success += Decor.Sum(s, d => d.success);
+            m.partyPower += Decor.Sum(s, d => d.power);
+            m.xp += Decor.Sum(s, d => d.xp);
+            m.time += Decor.Sum(s, d => d.time) + Rank.QuestSpeed(s);
+            guardKeep *= 1f - Decor.Sum(s, d => d.death);
+            m.deathMul *= guardKeep;
             m.healMul = healKeep;
             m.time = Mathf.Min(0.6f, m.time);
             // legends composed by the bard

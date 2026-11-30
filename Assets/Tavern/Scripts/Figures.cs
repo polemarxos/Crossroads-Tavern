@@ -36,7 +36,7 @@ namespace Tavern
             Kit.Box(mb, Matrix4x4.Translate(new Vector3(0.07f, 0.99f, -0.2f)), new Vector3(0.04f, 0.05f, 0.02f), Pal.H("1A1A1A"));
         }
 
-        public static Mesh Hero(Hero h, bool wounded)
+        public static Mesh Hero(Hero h, bool wounded, int pet = -1)
         {
             var r = new System.Random(h.look);
             var mb = new MB();
@@ -82,6 +82,7 @@ namespace Tavern
                     Kit.Ico(mb, Kit.TRS(new Vector3(0.38f, 1.42f, -0.05f), Quaternion.identity, Vector3.one * 0.09f), 0, Pal.H("7FE3FF"), 0f, 0f, 13);
                     break;
             }
+            if (pet >= 0) Pet(mb, pet, new Vector3(0.55f, 0, -0.25f));
             if (wounded)
             {
                 Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.06f, 0)), 8, 0.235f, 0.235f, 0.07f, Color.white, 0.03f, 14);
@@ -103,6 +104,38 @@ namespace Tavern
             Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.3f, 0.45f, -0.12f)), 6, 0.07f, 0.07f, 0.16f, Pal.H("9C6B3A"), 0.05f, seed);
             Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.3f, 0.6f, -0.12f)), 6, 0.072f, 0.072f, 0.03f, Pal.H("FFF4D6"), 0.02f, seed);
             return mb.Build("patron");
+        }
+
+        /// <summary>A small pet next to its hero.</summary>
+        static void Pet(MB mb, int pet, Vector3 at)
+        {
+            Color c = Pets.Col[pet];
+            if (pet == 1 || pet == 3)
+            {   // raven / owl on a little perch
+                Kit.Cone(mb, Matrix4x4.Translate(at), 5, 0.04f, 0.03f, 0.45f, Pal.H("6B4423"), 0.05f, 1);
+                Kit.Ico(mb, Kit.TRS(at + new Vector3(0, 0.58f, 0), Quaternion.identity, new Vector3(0.13f, 0.16f, 0.13f)), 1, c, 0.04f, 0.06f, 2);
+                Kit.Ico(mb, Kit.TRS(at + new Vector3(0, 0.76f, -0.02f), Quaternion.identity, Vector3.one * 0.09f), 1, c, 0.03f, 0.05f, 3);
+                Kit.Cone(mb, Kit.TRS(at + new Vector3(0, 0.75f, -0.1f), Quaternion.Euler(-90, 0, 0), Vector3.one), 4, 0.025f, 0f, 0.07f, Pal.H("E3A23A"), 0f, 4);
+                if (pet == 3) { Kit.Box(mb, Matrix4x4.Translate(at + new Vector3(-0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); Kit.Box(mb, Matrix4x4.Translate(at + new Vector3(0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); }
+                return;
+            }
+            float s = pet == 4 ? 0.7f : pet == 5 ? 1.15f : 1f;
+            var m = Matrix4x4.TRS(at, Quaternion.Euler(0, -30, 0), Vector3.one * s);
+            Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.2f, 0)), new Vector3(0.2f, 0.16f, pet == 4 ? 0.5f : 0.38f), c);
+            for (int k = 0; k < 4; k++) Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(k % 2 == 0 ? -0.07f : 0.07f, 0.06f, k < 2 ? -0.13f : 0.13f)), new Vector3(0.05f, 0.12f, 0.05f), c * 0.85f);
+            Kit.Ico(mb, m * Matrix4x4.TRS(new Vector3(0, 0.32f, -0.22f), Quaternion.identity, Vector3.one * 0.11f), 1, c, 0.03f, 0.05f, 5);
+            Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, 0.28f, 0.2f), Quaternion.Euler(60, 0, 0), Vector3.one), 4, 0.04f, 0.01f, 0.25f, c, 0.05f, 6);
+            for (int k = 0; k < 2; k++) Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(k == 0 ? -0.06f : 0.06f, 0.4f, -0.22f)), 3, 0.035f, 0f, 0.09f, c * 0.8f, 0.05f, 7 + k);
+            if (pet == 5)
+            {   // little wings and a glowing belly
+                for (int k = 0; k < 2; k++)
+                {
+                    float sx = k == 0 ? -1 : 1;
+                    var wm = m * Matrix4x4.Translate(new Vector3(sx * 0.1f, 0.3f, 0));
+                    mb.Tri(wm, Vector3.zero, new Vector3(sx * 0.3f, 0.2f, 0.05f), new Vector3(sx * 0.22f, 0f, 0.15f), Pal.H("8E1E2A"), Vector3.up);
+                }
+                Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.13f, 0)), new Vector3(0.16f, 0.03f, 0.3f), Pal.H("FFD36B"));
+            }
         }
 
         public static Mesh Bard()

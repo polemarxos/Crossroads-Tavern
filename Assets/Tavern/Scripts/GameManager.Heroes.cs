@@ -80,6 +80,8 @@ namespace Tavern
             Bar(L(26, y + 44, LW - 52, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), Pal.H("7FC8FF"));
             Label(L(26, y + 66, LW - 52, 44), (h.quirk == Quirk.None ? "<color=#bbbbbb>No quirk</color>" : "<b>" + h.quirk + "</b>: " + QuirkInfo.Desc(h.quirk)) + "   ·   quests won " + h.wins + "/" + h.quests, sLS);
             y += 130;
+            Label(L(26, y, LW - 52, 36), h.pet >= 0 ? "Pet: <b>" + Pets.Name[h.pet] + "</b>  <color=#8CE07A>" + Pets.Desc[h.pet] + "</color>" : "<color=#bbbbbb>No pet yet. Heroes sometimes bring one home from a won quest.</color>", sLS);
+            y += 42;
 
             // gear
             y = Section(y, "Gear  <size=" + F(19) + "><color=#bbbbbb>level " + (h.level * 10) + " + gear " + Gear.GearPower(S, h) + " power</color></size>");
@@ -96,6 +98,13 @@ namespace Tavern
                 else Label(L(26, y + 40, LW - 260, 50), "<color=#bbbbbb>Empty</color>", sLS);
                 if (Btn(L(LW - 210, y + 20, 186, 70), it != null ? "CHANGE" : "EQUIP", sBtnSmall)) { selSlot = sl; scroll = 0; }
                 y += 118;
+            }
+            for (int k = 0; k < Sets.Name.Length; k++)
+            {
+                int n = Sets.Count(S, h, k);
+                if (n == 0) continue;
+                Label(L(26, y, LW - 52, 34), "<color=#7FE0C8>" + Sets.Name[k] + " set " + n + "/3</color>  <color=" + (n >= 2 ? "#8CE07A" : "#999999") + ">2: " + Sets.Two[k] + "</color>  <color=" + (n >= 3 ? "#8CE07A" : "#999999") + ">3: " + Sets.Three[k] + "</color>", new GUIStyle(sLS) { fontSize = F(19) });
+                y += 36;
             }
             float bw = (LW - 22) / 2;
             if (Btn(L(6, y, bw, 70), "AUTO-EQUIP BEST", sBtnSmall)) { Gear.AutoEquip(S, h); Sfx.I.Play("hammer", 0.4f); S.Save(); }
@@ -133,6 +142,20 @@ namespace Tavern
                 }
             }
 
+            // bonds
+            var myBonds = S.bonds.FindAll(b => b.a == h.id || b.b == h.id);
+            if (myBonds.Count > 0)
+            {
+                y = Section(y + 6, "Bonds");
+                foreach (var b in myBonds)
+                {
+                    var other = S.HeroById(b.a == h.id ? b.b : b.a);
+                    if (other == null) continue;
+                    Label(L(26, y, LW - 52, 36), (b.rival ? "<color=#FF9A6B>" : "<color=#8CE07A>") + Bonds.Label(b) + "</color> with <b>" + other.first + "</b>  <color=#bbbbbb>" + Bonds.Effect(b) + " when in the same party</color>", new GUIStyle(sLS) { fontSize = F(20) });
+                    y += 38;
+                }
+            }
+
             // dismiss
             y += 10;
             if (h.Home)
@@ -142,7 +165,7 @@ namespace Tavern
                 {
                     Label(L(20, y, LW - 40, 44), "Send " + h.first + " away for good? Their gear goes to the stash.", sSmall);
                     y += 48;
-                    if (Btn(L(6, y, bw, 64), "YES, DISMISS", sBtnSmall)) { Gear.Unequip(S, h); S.heroes.Remove(h); confirmDismiss = -1; S.Save(); Open(Screen2.Heroes); EndPanel(y); return; }
+                    if (Btn(L(6, y, bw, 64), "YES, DISMISS", sBtnSmall)) { Gear.Unequip(S, h); Bonds.Forget(S, h.id); S.heroes.Remove(h); confirmDismiss = -1; S.Save(); Open(Screen2.Heroes); EndPanel(y); return; }
                     if (Btn(L(16 + bw, y, bw, 64), "KEEP", sBtnOff)) confirmDismiss = -1;
                     y += 74;
                 }
@@ -182,7 +205,7 @@ namespace Tavern
         // ------------------------------------------------------------------ gear: stash, blacksmith, merchant
         void GearScreen()
         {
-            float y = BeginPanel("Gear", "Stash " + Gear.StashCount(S) + "/" + Gear.StashCap + "   ·   scrap " + S.scrap + "   ·   blacksmith " + (S.smith > 0 ? "Lv " + S.smith : "not built"));
+            float y = BeginPanel("Gear", "Stash " + Gear.StashCount(S) + "/" + Gear.Cap(S) + "   ·   scrap " + S.scrap + "   ·   blacksmith " + (S.smith > 0 ? "Lv " + S.smith : "not built"));
             string[] tabs = { "STASH", "BLACKSMITH", Sim.MerchantHere(S) ? "MERCHANT ●" : "MERCHANT" };
             float tw = (LW - 32) / 3;
             for (int t = 0; t < 3; t++)
@@ -277,7 +300,7 @@ namespace Tavern
             {
                 ItemCard(y, it);
                 double p = Sim.ShopPrice(S, it);
-                bool can = S.gold >= p && Gear.StashCount(S) < Gear.StashCap;
+                bool can = S.gold >= p && Gear.StashCount(S) < Gear.Cap(S);
                 if (Btn(L(LW - 214, y + 24, 190, 70), "BUY\n<size=" + F(18) + ">" + Num.F(p) + "</size>", can ? sBtnSmall : sBtnOff) && can) Bought(Sim.BuyShop(S, it), "Bought " + it.name + "!");
                 y += 126;
             }
@@ -330,8 +353,8 @@ namespace Tavern
             {
                 Label(R(70, y + 100, VW - 140, 200), evt.text, sSmall);
                 bool canA = evt.canA();
-                if (Btn(R(70, y + 320, VW - 140, 96), evt.a, canA ? sBtn : sBtnOff) && canA) { evt.result = evt.doA(); Sfx.I.Play("coins", 0.5f); S.Save(); }
-                if (Btn(R(70, y + 430, VW - 140, 96), evt.b, sBtnSmall)) { evt.result = evt.doB(); S.Save(); }
+                if (Btn(R(70, y + 320, VW - 140, 96), evt.a, canA ? sBtn : sBtnOff) && canA) { evt.result = evt.doA(); S.events++; Rank.Add(S, 20); Sfx.I.Play("coins", 0.5f); S.Save(); }
+                if (Btn(R(70, y + 430, VW - 140, 96), evt.b, sBtnSmall)) { evt.result = evt.doB(); S.events++; Rank.Add(S, 20); S.Save(); }
             }
             else
             {

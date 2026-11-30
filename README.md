@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** v0.2.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
+> **Status:** v0.3.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -42,6 +42,9 @@ Every hero has a name, a quirk and sometimes a rival. Heroes level up and collec
 
 ### 🎻 Bard Stage
 Beat a quest 3 times (a boss once) and the bard composes a **Legend**: a permanent gold and success bonus that survives selling the tavern.
+
+### 🏆 Achievements, Tavern Rank & Online
+84 achievements in bronze, silver and gold, a tavern rank with perks, decorations with bonuses, hero bonds and rivalries, pets, gear sets and seasonal festivals. An online leaderboard and cloud save run on the Games Hub server.
 
 ### 🗺️ Bounties & Expeditions
 Three daily bounties with modifiers (Elite, Swift, Golden, Relic Hunt), and a dungeon per region: clear floor after floor, then go deeper or bring the loot home.

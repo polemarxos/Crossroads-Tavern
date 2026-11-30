@@ -39,14 +39,14 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s)) * Buff(s);
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s);
 
         public static double Rent(State s)
         {
             double r = 0;
             foreach (var h in s.heroes)
                 if (h.room >= 0 && s.rooms[h.room] >= 0) r += RoomTier.All[s.rooms[h.room]].rent;
-            return r * CM(s) * RepMul(s) * Buff(s);
+            return r * CM(s) * RepMul(s) * (1 + Rank.GoldBonus(s) + Decor.Sum(s, d => d.rent)) * Buff(s);
         }
 
         public static double Income(State s) => BarIncome(s) + Rent(s);
@@ -92,7 +92,7 @@ namespace Tavern
         }
 
         // ---------------- kitchen ----------------
-        public static int MealCap(State s) => s.kitchen <= 0 ? 0 : 5 + 5 * s.kitchen;
+        public static int MealCap(State s) => s.kitchen <= 0 ? 0 : 5 + 5 * s.kitchen + (int)Decor.Sum(s, d => d.meals);
         public static double CookRate(State s) => s.cook ? 0.015 * s.kitchen : 0;
         public static int MealTier(State s) => s.kitchen >= 8 ? 3 : s.kitchen >= 4 ? 2 : s.kitchen >= 1 ? 1 : 0;
 
@@ -103,7 +103,8 @@ namespace Tavern
             return true;
         }
 
-        public static double TapTip(State s) => Math.Max(1, Income(s) * 1.0) + s.bar;
+        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip));
+        public static int Parties(State s) => s.board + Rank.ExtraBoard(s);
 
         // ---------------- heroes ----------------
         public static int MaxLevel(State s) => 30 + s.region * 20;
@@ -156,7 +157,7 @@ namespace Tavern
         public static bool Unlocked(State s, int qi) => qi == 0 || s.wins[qi - 1] > 0;
 
         public static QuestDef DefFor(State s, ActiveQuest a) =>
-            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
+            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
 
         public static double PartyPower(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
         {
@@ -206,7 +207,8 @@ namespace Tavern
 
         public static bool Start(State s, int kind, int index, List<Hero> party)
         {
-            if (s.active.Count >= s.board || party.Count == 0 || party.Count > 3) return false;
+            if (s.active.Count >= Parties(s) || party.Count == 0 || party.Count > 3) return false;
+            if (kind == 3 && (Seasons.Current() == null || s.seasonDay == Today())) return false;
             if (kind == 0 && !Unlocked(s, index)) return false;
             if (kind == 1 && (s.bountyDone & (1 << index)) != 0) return false;
             if (kind == 2 && !DungeonOpen(s)) return false;
@@ -223,6 +225,7 @@ namespace Tavern
             a.seed = UnityEngine.Random.Range(1, int.MaxValue);
             a.meal = meal;
             if (kind == 1) s.bountyDone |= 1 << index;
+            if (kind == 3) s.seasonDay = Today();
             if (kind == 2) a.walkedIn = true; // no walking animation for expeditions
             s.active.Add(a);
             return true;
@@ -252,6 +255,8 @@ namespace Tavern
             int cls = (int)party[r.Next(party.Count)].cls;
             var it = Gear.Make(s, q.power, r, boost, Math.Min(4, force), cls);
             res.items.Add(it);
+            s.st.itemsFound++;
+            if (it.rarity == 2) s.st.rares++; else if (it.rarity == 3) s.st.epics++; else if (it.rarity == 4) s.st.legendaries++;
             if (into != null) { into.Add(it); return; }
             if (!Gear.Add(s, it)) res.lines.Add("Stash full: " + it.name + " was salvaged for scrap");
         }
@@ -268,6 +273,7 @@ namespace Tavern
                     s.fallen.Insert(0, new Fallen { name = h.Name, cls = ClassInfo.Name(h.cls), quest = q.name, level = h.level });
                     if (s.fallen.Count > 50) s.fallen.RemoveAt(s.fallen.Count - 1);
                     Gear.Unequip(s, h);
+                    Bonds.Forget(s, h.id);
                     s.heroes.Remove(h);
                 }
                 else
@@ -310,6 +316,7 @@ namespace Tavern
 
             res.xp = Mathf.RoundToInt(q.xp * (res.success ? 1f : 0.4f));
             GiveXp(s, res.party, res.xp, m, res);
+            res.lines.AddRange(Bonds.Grow(s, res.party, res.success, r));
 
             int boost = m.rarity + (a.meal >= 3 ? 1 : 0) + (q.boss ? 2 : 0) + q.rarityBoost;
             if (res.success)
@@ -321,10 +328,28 @@ namespace Tavern
                 if (a.kind == 0 && q.boss && s.wins[a.quest] == 1) { res.firstBossWin = true; s.legendWins++; }
                 foreach (var h in res.party) h.status = 0;
                 res.legends = Legends.Check(s);
+                s.st.questsWon++;
+                if (a.kind == 1) s.st.bounties++;
+                if (a.kind == 3)
+                {
+                    s.st.seasonal++;
+                    var gift = Seasons.Reward(s, q, r);
+                    res.items.Add(gift);
+                    if (!Gear.Add(s, gift)) res.lines.Add("Stash full: the " + gift.name + " was salvaged");
+                }
+                foreach (var h in res.party)
+                    if (h.pet < 0)
+                    {
+                        int pet = Pets.Roll(r);
+                        if (pet >= 0) { h.pet = pet; s.st.petsFound++; res.lines.Add("<color=#8CE07A>A " + Pets.Name[pet] + " followed " + h.first + " home! (" + Pets.Desc[pet] + ")</color>"); }
+                    }
+                Rank.Add(s, 25 + q.xp * 0.3);
             }
             else
             {
                 if (r.NextDouble() < 0.15) Drop(s, q, res.party, r, 0, res);
+                s.st.questsLost++;
+                Rank.Add(s, 10);
                 Failure(s, q, res.party, a.meal, m, r, res);
             }
             return res;
@@ -341,7 +366,7 @@ namespace Tavern
         public static readonly List<Hero> RestLevelUps = new List<Hero>();
         public static readonly List<string> News = new List<string>();
 
-        public static float RestRate(State s, Hero h) => h.room >= 0 && s.rooms[h.room] >= 0 ? RoomTier.All[s.rooms[h.room]].restXp * (1 + s.region) : 0f;
+        public static float RestRate(State s, Hero h) => h.room >= 0 && s.rooms[h.room] >= 0 ? RoomTier.All[s.rooms[h.room]].restXp * (1 + s.region) * (1f + Decor.Sum(s, d => d.rest)) : 0f;
 
         static void Rest(State s, Hero h, double dt)
         {
@@ -400,6 +425,8 @@ namespace Tavern
         {
             int gain = RepGain(s);
             var keep = BestHero(s);
+            foreach (var h in s.heroes) s.bestLevel = Math.Max(s.bestLevel, h.level);
+            foreach (var b in s.bonds) if (!b.rival && b.points >= Bonds.Sworn) s.bestSworn++;
             var fresh = new State
             {
                 rep = s.rep + gain,
@@ -416,6 +443,9 @@ namespace Tavern
                 taps = s.taps,
                 legends = s.legends,
                 migrated = s.migrated,
+                st = s.st, rank = s.rank, rankXp = s.rankXp, ach = s.ach, decor = s.decor,
+                events = s.events, bestLevel = s.bestLevel, bestSworn = s.bestSworn, seasonDay = s.seasonDay, playerName = s.playerName,
+                deepest = s.deepest,
             };
             fresh.gold = 30 * Regions.Get(fresh.region).goldMul;
             if (keep != null)

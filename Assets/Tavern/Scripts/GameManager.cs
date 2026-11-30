@@ -24,7 +24,7 @@ namespace Tavern
         bool welcome;
         bool confirmSell;
         int confirmDismiss = -1;
-        float saveT;
+        float saveT, achT;
         ActiveQuest dungeonChoice;
         QuestResult lastFloor;
         GameEvent evt;
@@ -72,6 +72,13 @@ namespace Tavern
             foreach (var n in Sim.News) { Toast(n); Sfx.I.Play("bell", 0.4f); }
             Sim.News.Clear();
             AdvanceTutorial();
+            achT -= Time.deltaTime;
+            if (achT <= 0f) { achT = 0.5f; Achievements.Watch(S); }
+            foreach (var a in Achievements.Unlocked) { Toast("Achievement: <b>" + a + "</b>! Claim it in MORE."); Sfx.I.Play("level", 0.5f); }
+            Achievements.Unlocked.Clear();
+            foreach (int r in Rank.RankUps) { Toast("Tavern rank " + r + "! <b>" + Rank.Title(r) + "</b>"); Sfx.I.Play("win", 0.5f); lbDirty = true; }
+            Rank.RankUps.Clear();
+            NetUpdate(Time.unscaledDeltaTime);
 
             // random events
             if (!Modal && screen == Screen2.None && S.heroes.Count > 0 && S.tut >= 99 && Clock.Now >= S.nextEvent)
@@ -125,7 +132,7 @@ namespace Tavern
             }
         }
 
-        void OnApplicationQuit() { S?.Save(); }
+        void OnApplicationQuit() { S?.Save(); mq?.Close(); }
 
         // ------------------------------------------------------------------ helpers
         void Toast(string s) { toasts.Add((s, 0f)); if (toasts.Count > 3) toasts.RemoveAt(0); }
@@ -134,7 +141,7 @@ namespace Tavern
 
         void Bought(bool ok, string what = null)
         {
-            if (ok) { Sfx.I.Play("hammer", 0.6f); Haptics.Buzz(); if (what != null) Toast(what); S.Save(); }
+            if (ok) { Sfx.I.Play("hammer", 0.6f); Haptics.Buzz(); if (what != null) Toast(what); S.st.upgrades++; Rank.Add(S, 10); S.Save(); }
             else Sfx.I.Play("ui", 0.3f, 0.6f);
         }
 
@@ -147,13 +154,14 @@ namespace Tavern
                 double tip = Sim.TapTip(S);
                 Sim.AddGold(S, tip);
                 S.taps++;
+                Rank.Add(S, 0.5);
                 Sfx.I.Play("coin", 0.6f, 0.9f + UnityEngine.Random.value * 0.25f);
                 PopupWorld(view.CommonPoint + new Vector3(UnityEngine.Random.Range(-1f, 1f), -0.8f, 0), "+" + Num.F(tip), Pal.H("FFD36B"));
             }
             else if (id == "kitchen")
             {
                 if (S.kitchen <= 0) { Open(Screen2.Tavern); return; }
-                if (Sim.CookOne(S)) { Sfx.I.Play("sizzle", 0.7f); PopupWorld(view.KitchenPoint + new Vector3(0, -0.8f, 0), "+1 meal", Pal.H("FFB36B")); }
+                if (Sim.CookOne(S)) { S.st.cooked++; Rank.Add(S, 0.5); Sfx.I.Play("sizzle", 0.7f); PopupWorld(view.KitchenPoint + new Vector3(0, -0.8f, 0), "+1 meal", Pal.H("FFB36B")); }
                 else PopupWorld(view.KitchenPoint + new Vector3(0, -0.8f, 0), "Pantry full", Color.white);
             }
             else if (id == "cellar") Open(Screen2.Tavern);
@@ -168,7 +176,7 @@ namespace Tavern
             }
         }
 
-        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : Sim.Reg(S).quests[selQuest];
+        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : Sim.Reg(S).quests[selQuest];
 
         void OpenQuest(int kind, int qi)
         {

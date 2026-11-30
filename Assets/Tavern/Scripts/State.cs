@@ -23,6 +23,7 @@ namespace Tavern
         public int[] skills = { -1, -1, -1, -1, -1 };
         public double busyUntil;    // status 3: escorting a guest
         public string busyWhat = "";
+        public int pet = -1;
 
         public string Name => first + " " + epithet;
         public bool Home => status == 0;
@@ -103,6 +104,16 @@ namespace Tavern
         public List<string> legends = new List<string>();
         public int migrated;
 
+        // ---- 0.3.0: progression (kept when the tavern is sold) ----
+        public Stats st = new Stats();
+        public int rank;
+        public double rankXp;
+        public int[] ach = new int[0];
+        public List<int> decor = new List<int>();
+        public List<Bond> bonds = new List<Bond>();
+        public int events, bestLevel, bestSworn, seasonDay;
+        public string playerName = "";
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -122,7 +133,7 @@ namespace Tavern
             return n;
         }
 
-        void Fix()
+        public void Fix()
         {
             if (rooms == null || rooms.Length != RoomTier.Slots)
             {
@@ -143,6 +154,11 @@ namespace Tavern
             if (bountyQuest == null || bountyQuest.Length != 3) bountyQuest = new int[3];
             if (bountyMod == null || bountyMod.Length != 3) bountyMod = new int[3];
             if (nextItem < 1) nextItem = 1;
+            if (st == null) st = new Stats();
+            if (decor == null) decor = new List<int>();
+            if (bonds == null) bonds = new List<Bond>();
+            if (ach == null || ach.Length != Achievements.All.Length) { var a = new int[Achievements.All.Length]; if (ach != null) Array.Copy(ach, a, Math.Min(ach.Length, a.Length)); ach = a; }
+            if (string.IsNullOrEmpty(playerName)) playerName = "Innkeeper" + UnityEngine.Random.Range(100, 1000);
             foreach (var h in heroes) FixHero(h);
             foreach (var h in candidates) FixHero(h);
             foreach (var a in active) { if (a.pile == null) a.pile = new List<Item>(); if (a.floor < 1) a.floor = 1; }

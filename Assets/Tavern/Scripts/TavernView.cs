@@ -18,10 +18,10 @@ namespace Tavern
 
         Material mLow, mGlow;
         Camera cam;
-        Transform world, rooms, common, kitchen, cellar, board, people, smithT, merchantT, doorT;
+        Transform world, rooms, common, kitchen, cellar, board, people, smithT, merchantT, doorT, decorT, seasonT;
         readonly GameObject[] roomGo = new GameObject[RoomTier.Slots];
         readonly int[] roomKey = new int[RoomTier.Slots];
-        int regionKey = -1, commonKey = -1, kitchenKey = -1, cellarKey = -1, boardKey = -1, smithKey = -1, merchantKey = -1, doorKey = -1;
+        int regionKey = -1, commonKey = -1, kitchenKey = -1, cellarKey = -1, boardKey = -1, smithKey = -1, merchantKey = -1, doorKey = -1, decorKey = -1, seasonKey = -2;
         readonly List<Transform> flicker = new List<Transform>();
         readonly List<Light> fireLights = new List<Light>();
         Light sun;
@@ -88,6 +88,8 @@ namespace Tavern
             smithT = Child(world, "Blacksmith");
             merchantT = Child(world, "Merchant");
             doorT = Child(world, "Door");
+            decorT = Child(world, "Decorations");
+            seasonT = Child(world, "Season");
 
             // sky gradient behind everything (follows the camera)
             var sk = new GameObject("Sky");
@@ -233,7 +235,7 @@ namespace Tavern
             for (int i = world.childCount - 1; i >= 0; i--)
             {
                 var c = world.GetChild(i);
-                if (c == rooms || c == common || c == kitchen || c == cellar || c == board || c == people || c == smithT || c == merchantT || c == doorT) continue;
+                if (c == rooms || c == common || c == kitchen || c == cellar || c == board || c == people || c == smithT || c == merchantT || c == doorT || c == decorT || c == seasonT) continue;
                 Destroy(c.gameObject);
             }
             flicker.Clear();
@@ -948,6 +950,199 @@ namespace Tavern
             smithFig.yaw = -20;
         }
 
+        readonly List<KeyValuePair<Transform, float>> seasonLights = new List<KeyValuePair<Transform, float>>();
+
+        void BuildDecor()
+        {
+            Clear(decorT);
+            var mb = new MB();
+            var glows = new List<Vector3>();
+            Color gold = Pal.H("D9B35A"), wood = Pal.H("6B4423"), iron = Pal.H("8C9199");
+            foreach (int d in S.decor)
+                switch (d)
+                {
+                    case 0: // stag trophy above the bar
+                        Kit.Box(mb, Matrix4x4.Translate(new Vector3(-0.3f, 2.35f, D - 0.08f)), new Vector3(0.6f, 0.7f, 0.06f), wood);
+                        Kit.Cone(mb, Kit.TRS(new Vector3(-0.3f, 2.25f, D - 0.25f), Quaternion.Euler(-80, 0, 0), Vector3.one), 6, 0.14f, 0.07f, 0.35f, Pal.H("8A5A33"), 0.05f, 1);
+                        for (int k = 0; k < 2; k++)
+                        {
+                            float sx = k == 0 ? -1 : 1;
+                            Kit.Box(mb, Kit.TRS(new Vector3(-0.3f + sx * 0.2f, 2.6f, D - 0.25f), Quaternion.Euler(0, 0, -sx * 35), Vector3.one), new Vector3(0.05f, 0.45f, 0.05f), Pal.H("E8DCC0"));
+                            Kit.Box(mb, Kit.TRS(new Vector3(-0.3f + sx * 0.33f, 2.8f, D - 0.25f), Quaternion.Euler(0, 0, sx * 20), Vector3.one), new Vector3(0.04f, 0.25f, 0.04f), Pal.H("E8DCC0"));
+                        }
+                        break;
+                    case 1: // golden tankard on the bar
+                        Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.6f, 1.15f, 2.95f)), 8, 0.13f, 0.13f, 0.3f, gold, 0.05f, 2);
+                        glows.Add(new Vector3(0.6f, 1.35f, 2.8f));
+                        break;
+                    case 2: // bear-skin rug
+                        Kit.Ico(mb, Kit.TRS(new Vector3(-2.2f, 0.04f, 1.1f), Quaternion.identity, new Vector3(1.1f, 0.03f, 0.7f)), 1, Pal.H("4A3020"), 0.1f, 0.08f, 3);
+                        Kit.Ico(mb, Kit.TRS(new Vector3(-1.05f, 0.1f, 1.1f), Quaternion.identity, new Vector3(0.22f, 0.12f, 0.2f)), 1, Pal.H("4A3020"), 0.05f, 0.05f, 4);
+                        break;
+                    case 3: // guild banners on the outside wall
+                        for (int k = 0; k < 3; k++)
+                        {
+                            float y = H * (k + 1) + 0.6f;
+                            Color bc = new[] { Pal.H("8E1E3A"), Pal.H("2F6B6B"), Pal.H("5B5FD6") }[k];
+                            Bx(mb, new Vector3(-W / 2 - Wall - 0.2f, y + 1.4f, 3.7f), new Vector3(-W / 2 - Wall - 0.1f, y + 1.5f, 4.7f), wood);
+                            Bx(mb, new Vector3(-W / 2 - Wall - 0.2f, y, 3.8f), new Vector3(-W / 2 - Wall - 0.14f, y + 1.4f, 4.6f), bc);
+                            Bx(mb, new Vector3(-W / 2 - Wall - 0.22f, y + 0.5f, 4.05f), new Vector3(-W / 2 - Wall - 0.2f, y + 0.9f, 4.35f), gold);
+                        }
+                        break;
+                    case 4: // map table by the road
+                        Bx(mb, new Vector3(-8.6f, 0.75f, 2.9f), new Vector3(-7.4f, 0.85f, 3.9f), wood);
+                        Bx(mb, new Vector3(-8.5f, 0.85f, 3.0f), new Vector3(-7.5f, 0.87f, 3.8f), Pal.H("E8D9B0"));
+                        for (int k = 0; k < 4; k++) Bx(mb, new Vector3(k % 2 == 0 ? -8.55f : -7.55f, 0, k < 2 ? 2.95f : 3.75f), new Vector3(k % 2 == 0 ? -8.45f : -7.45f, 0.75f, k < 2 ? 3.05f : 3.85f), wood);
+                        Kit.Ico(mb, Kit.TRS(new Vector3(-8.0f, 0.9f, 3.4f), Quaternion.identity, new Vector3(0.2f, 0.03f, 0.15f)), 0, Pal.H("7E9B4A"), 0.2f, 0.1f, 5);
+                        break;
+                    case 5: // suit of armour in the common room corner
+                    {
+                        var m = Matrix4x4.Translate(new Vector3(1.0f, 0, 1.0f));
+                        Kit.Cone(mb, m, 6, 0.3f, 0.3f, 0.12f, wood, 0.05f, 6);
+                        Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(0, 0.12f, 0)), 7, 0.15f, 0.25f, 0.8f, iron, 0.06f, 7);
+                        Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(0, 0.92f, 0)), 7, 0.27f, 0.22f, 0.5f, Pal.H("B8BEC6"), 0.06f, 8);
+                        Kit.Ico(mb, m * Matrix4x4.TRS(new Vector3(0, 1.6f, 0), Quaternion.identity, new Vector3(0.22f, 0.26f, 0.22f)), 1, Pal.H("B8BEC6"), 0f, 0.05f, 9);
+                        Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0.32f, 1.0f, -0.05f)), new Vector3(0.05f, 1.6f, 0.05f), iron);
+                        break;
+                    }
+                    case 6: // herb garden planters
+                        for (int k = 0; k < 3; k++)
+                        {
+                            Vector3 p = new Vector3(6.6f + k * 1.2f, 0, -1.6f);
+                            Bx(mb, p + new Vector3(-0.5f, 0, -0.35f), p + new Vector3(0.5f, 0.35f, 0.35f), wood);
+                            Bx(mb, p + new Vector3(-0.45f, 0.3f, -0.3f), p + new Vector3(0.45f, 0.38f, 0.3f), Pal.H("4A3524"));
+                            for (int j = 0; j < 5; j++) Kit.Bush(mb, Kit.TRS(p + new Vector3(-0.35f + j * 0.18f, 0.35f, 0), 0, 0.22f), k * 10 + j);
+                        }
+                        break;
+                    case 7: // stained-glass window on the gable
+                    {
+                        Vector3 c = new Vector3(-W / 2 - Wall - 0.06f, H * 4 + 1.4f, (D + Wall) / 2);
+                        Kit.Cone(mb, Kit.TRS(c, Quaternion.Euler(0, 0, 90), Vector3.one), 12, 0.8f, 0.8f, 0.06f, Pal.H("5A3A22"), 0.02f, 10);
+                        Color[] cs = { Pal.H("C8483A"), Pal.H("5B5FD6"), Pal.H("D9B35A"), Pal.H("4E9A3E") };
+                        for (int k = 0; k < 8; k++)
+                        {
+                            float a0 = k * Mathf.PI / 4, a1 = (k + 1) * Mathf.PI / 4;
+                            mb.Tri(Matrix4x4.identity, c + new Vector3(-0.04f, 0, 0), c + new Vector3(-0.04f, Mathf.Sin(a0) * 0.7f, Mathf.Cos(a0) * 0.7f), c + new Vector3(-0.04f, Mathf.Sin(a1) * 0.7f, Mathf.Cos(a1) * 0.7f), cs[k % 4], Vector3.left);
+                        }
+                        glows.Add(c + new Vector3(-0.2f, 0, 0));
+                        break;
+                    }
+                    case 8: // wall of weapons in the cellar
+                        for (int k = 0; k < 5; k++)
+                        {
+                            float x = 1.0f + k * 0.55f;
+                            Kit.Box(mb, Kit.TRS(new Vector3(x, -1.6f, D - 0.1f), Quaternion.Euler(0, 0, k % 2 == 0 ? 25 : -25), Vector3.one), new Vector3(0.07f, 1.2f, 0.04f), Pal.H("D8DDE3"));
+                        }
+                        Kit.Cone(mb, Kit.TRS(new Vector3(2.1f, -1.6f, D - 0.14f), Quaternion.Euler(90, 0, 0), Vector3.one), 8, 0.35f, 0.3f, 0.06f, Pal.H("8E3B2E"), 0.05f, 11);
+                        break;
+                    case 9: // great chandelier
+                    {
+                        Vector3 ch = new Vector3(-2.0f, H - 0.7f, 2.0f);
+                        Kit.Cone(mb, Matrix4x4.Translate(ch), 10, 0.9f, 0.85f, 0.08f, gold, 0.05f, 12);
+                        Bx(mb, ch + new Vector3(-0.02f, 0, -0.02f), ch + new Vector3(0.02f, 0.5f, 0.02f), Pal.H("2B2B2B"));
+                        for (int k = 0; k < 6; k++)
+                        {
+                            float a = k * Mathf.PI / 3;
+                            Vector3 cp = ch + new Vector3(Mathf.Cos(a) * 0.8f, 0.08f, Mathf.Sin(a) * 0.8f);
+                            Kit.Cone(mb, Matrix4x4.Translate(cp), 5, 0.04f, 0.035f, 0.15f, Pal.H("F3E9D2"), 0.02f, k);
+                            glows.Add(cp + Vector3.up * 0.25f);
+                        }
+                        break;
+                    }
+                    case 10: // hero statue by the crossroads
+                    {
+                        var m = Matrix4x4.Translate(new Vector3(-12.8f, 0, 6.2f));
+                        Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.4f, 0)), new Vector3(1.2f, 0.8f, 1.2f), Pal.H("9A968E"));
+                        var st = Figures.Hero(new Hero { cls = HeroClass.Warrior, look = 9 }, false);
+                        var vs = st.vertices; var tr = st.triangles;
+                        for (int k = 0; k < tr.Length; k += 3)
+                            mb.Tri(m * Matrix4x4.TRS(new Vector3(0, 0.8f, 0), Quaternion.identity, Vector3.one * 1.8f), vs[tr[k]], vs[tr[k + 1]], vs[tr[k + 2]], Pal.H("B9B5AC"), Vector3.Cross(vs[tr[k + 1]] - vs[tr[k]], vs[tr[k + 2]] - vs[tr[k]]));
+                        break;
+                    }
+                    case 11: // dragon skull on the roof ridge
+                    {
+                        Vector3 c = new Vector3(0, H * 4 + 4.4f, (D + Wall) / 2);
+                        Kit.Ico(mb, Kit.TRS(c, Quaternion.identity, new Vector3(0.9f, 0.6f, 0.7f)), 1, Pal.H("E8DCC0"), 0.15f, 0.06f, 13);
+                        Kit.Cone(mb, Kit.TRS(c + new Vector3(0, -0.1f, -0.5f), Quaternion.Euler(-90, 0, 0), Vector3.one), 6, 0.4f, 0.15f, 0.9f, Pal.H("E8DCC0"), 0.06f, 14);
+                        for (int k = 0; k < 2; k++) Kit.Cone(mb, Kit.TRS(c + new Vector3(k == 0 ? -0.5f : 0.5f, 0.4f, 0.2f), Quaternion.Euler(30, 0, k == 0 ? 30 : -30), Vector3.one), 5, 0.12f, 0f, 0.9f, Pal.H("D8CBB0"), 0.06f, 15 + k);
+                        glows.Add(c + new Vector3(-0.25f, 0.05f, -0.45f)); glows.Add(c + new Vector3(0.25f, 0.05f, -0.45f));
+                        break;
+                    }
+                }
+            if (mb.Count > 0) Obj(decorT, "decor", mb.Build("decor"));
+            foreach (var g in glows) Glow(decorT, g, 0.6f, new Color(1f, 0.8f, 0.4f, 0.5f));
+        }
+
+        void BuildSeason(Season se)
+        {
+            Clear(seasonT);
+            seasonLights.Clear();
+            if (se == null) return;
+            var mb = new MB();
+            Color[] lights = se.name == "Winter Feast" ? new[] { Pal.H("FF5A4A"), Pal.H("8CE07A"), Pal.H("FFD36B"), Pal.H("6FB7FF") }
+                : se.name == "All Hallows" ? new[] { Pal.H("FF8A2A"), Pal.H("B48CFF") }
+                : new[] { se.col, Color.white };
+            // a string of lights along the front eave and the left wall
+            float top = H * 4;
+            for (int i = 0; i <= 14; i++)
+            {
+                float x = Mathf.Lerp(-W / 2 - 0.6f, W / 2 + 0.6f, i / 14f);
+                Vector3 p = new Vector3(x, top - 0.2f - Mathf.Sin(i / 14f * Mathf.PI * 7) * 0.05f, -0.75f);
+                var g = Glow(seasonT, p, 0.35f, lights[i % lights.Length], false);
+                seasonLights.Add(new KeyValuePair<Transform, float>(g, i * 0.7f));
+            }
+            for (int i = 0; i <= 8; i++)
+            {
+                Vector3 p = new Vector3(-W / 2 - Wall - 0.15f, H * 1 - 0.15f, Mathf.Lerp(0.2f, D - 0.2f, i / 8f));
+                var g = Glow(seasonT, p, 0.3f, lights[(i + 1) % lights.Length], false);
+                seasonLights.Add(new KeyValuePair<Transform, float>(g, i * 1.1f));
+            }
+            switch (se.name)
+            {
+                case "Winter Feast":
+                    // wreath on the door + snowman + snow on the roof
+                    Kit.Cone(mb, Kit.TRS(new Vector3(-W / 2 - Wall - 0.12f, 2.05f, Door.z), Quaternion.Euler(0, 0, 90), Vector3.one), 10, 0.32f, 0.32f, 0.08f, Pal.H("2F7D3A"), 0.1f, 1);
+                    Kit.Ico(mb, Kit.TRS(new Vector3(-W / 2 - Wall - 0.2f, 1.8f, Door.z), Quaternion.identity, Vector3.one * 0.08f), 0, Pal.H("C8483A"), 0f, 0f, 2);
+                    {
+                        Vector3 sm = new Vector3(-7.4f, 0, -2.4f);
+                        Kit.Ico(mb, Kit.TRS(sm + Vector3.up * 0.45f, Quaternion.identity, Vector3.one * 0.5f), 1, Color.white, 0.04f, 0.03f, 3);
+                        Kit.Ico(mb, Kit.TRS(sm + Vector3.up * 1.05f, Quaternion.identity, Vector3.one * 0.35f), 1, Color.white, 0.04f, 0.03f, 4);
+                        Kit.Ico(mb, Kit.TRS(sm + Vector3.up * 1.5f, Quaternion.identity, Vector3.one * 0.25f), 1, Color.white, 0.04f, 0.03f, 5);
+                        Kit.Cone(mb, Kit.TRS(sm + new Vector3(0, 1.5f, -0.22f), Quaternion.Euler(-90, 0, 0), Vector3.one), 5, 0.05f, 0f, 0.25f, Pal.H("FF8A2A"), 0.02f, 6);
+                        Kit.Cone(mb, Matrix4x4.Translate(sm + Vector3.up * 1.68f), 7, 0.2f, 0.18f, 0.25f, Pal.H("2B2B33"), 0.03f, 7);
+                    }
+                    if (!Sim.Reg(S).snow)
+                        Bx(mb, new Vector3(-W / 2 - Wall - 0.8f, top + 4.0f, D * 0.42f), new Vector3(W / 2 + Wall + 0.8f, top + 4.5f, D * 0.62f), Color.white);
+                    // a little decorated tree by the door
+                    Kit.PineTree(mb, Kit.TRS(new Vector3(-6.4f, 0, 3.6f), 0, 0.7f), 42);
+                    for (int k = 0; k < 6; k++) { var bp = new Vector3(-6.4f + Mathf.Cos(k) * 0.5f, 0.9f + k * 0.25f, 3.6f + Mathf.Sin(k) * 0.5f); var g = Glow(seasonT, bp, 0.25f, lights[k % 4], false); seasonLights.Add(new KeyValuePair<Transform, float>(g, k)); }
+                    break;
+                case "All Hallows":
+                case "Harvest Moon":
+                    for (int k = 0; k < 4; k++)
+                    {
+                        Vector3 p = new Vector3(-6.3f - (k % 2) * 0.6f, 0, -0.2f - k * 0.7f);
+                        Kit.Ico(mb, Kit.TRS(p + Vector3.up * 0.25f, Quaternion.identity, new Vector3(0.38f, 0.28f, 0.38f)), 1, Pal.H("E87A2A"), 0.05f, 0.08f, k);
+                        Kit.Cone(mb, Matrix4x4.Translate(p + Vector3.up * 0.5f), 5, 0.04f, 0.03f, 0.12f, Pal.H("4C8C2B"), 0.05f, k);
+                        if (se.name == "All Hallows") { var g = Glow(seasonT, p + new Vector3(0, 0.28f, -0.4f), 0.4f, Pal.H("FFB347"), true); }
+                    }
+                    if (se.name == "Harvest Moon")
+                        for (int k = 0; k < 2; k++) Kit.Cone(mb, Kit.TRS(new Vector3(7.0f + k * 1.3f, 0.45f, -3.6f), Quaternion.Euler(0, 0, 90), Vector3.one), 8, 0.45f, 0.45f, 1.0f, Pal.H("D9B95A"), 0.12f, k);
+                    break;
+                default: // spring / midsummer: bunting flags along the eave
+                    for (int i = 0; i < 16; i++)
+                    {
+                        float x = Mathf.Lerp(-W / 2 - 0.5f, W / 2 + 0.5f, i / 15f);
+                        Vector3 a = new Vector3(x - 0.2f, top - 0.35f, -0.78f), b = new Vector3(x + 0.2f, top - 0.35f, -0.78f), c = new Vector3(x, top - 0.75f, -0.78f);
+                        Color fc = new[] { Pal.H("F48FB1"), Pal.H("FFD36B"), Pal.H("8CE07A"), Pal.H("6FB7FF") }[i % 4];
+                        mb.Tri(Matrix4x4.identity, a, b, c, fc, Vector3.back);
+                    }
+                    for (int k = 0; k < 12; k++) Kit.Flower(mb, new Vector3(-6.2f - (k % 3) * 0.3f, 0.03f, 0.6f + k * 0.25f), 100 + k);
+                    break;
+            }
+            if (mb.Count > 0) Obj(seasonT, "season", mb.Build("season"));
+        }
+
         void BuildMerchant(bool here)
         {
             Clear(merchantT);
@@ -1006,12 +1201,12 @@ namespace Tavern
             {
                 if (h.status == 1 || h.status == 3 || h.room < 0) continue;
                 seen.Add(h.id);
-                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7;
+                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7 + (h.pet + 1) * 100000;
                 if (heroFigs.TryGetValue(h.id, out var f) && f.key == key) continue;
                 if (f != null) Destroy(f.go);
                 var o = RoomOrigin(h.room);
                 var pos = o + new Vector3(W / 2 - (S.rooms[h.room] >= 2 ? 2.1f : 2.6f), 0.02f, 2.0f);
-                f = NewFig(Figures.Hero(h, h.status == 2), pos);
+                f = NewFig(Figures.Hero(h, h.status == 2, h.pet), pos);
                 f.key = key;
                 heroFigs[h.id] = f;
             }
@@ -1120,6 +1315,14 @@ namespace Tavern
             pins = Mathf.Clamp(pins + s.active.Count, 1, 6);
             if (pins != boardKey) { boardKey = pins; BuildBoard(pins); }
             if (s.smith != smithKey) { smithKey = s.smith; BuildSmith(); }
+            int deck = 0;
+            foreach (int d in s.decor) deck |= 1 << d;
+            deck += s.region << 20;
+            if (deck != decorKey) { decorKey = deck; BuildDecor(); }
+            var season = Seasons.Current();
+            int sk = season == null ? -1 : System.Array.IndexOf(Seasons.All, season) + s.region * 10;
+            if (sk != seasonKey) { seasonKey = sk; BuildSeason(season); }
+            foreach (var l in seasonLights) if (l.Key != null) l.Key.GetComponent<Billboard>().pulse = 0.7f + 0.3f * Mathf.Sin(Time.time * 2.5f + l.Value);
             int mk = Sim.MerchantHere(s) ? 1 : 0;
             if (mk != merchantKey) { merchantKey = mk; BuildMerchant(mk == 1); }
             int dk = 0;

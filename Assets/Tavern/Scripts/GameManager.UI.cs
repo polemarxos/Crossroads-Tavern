@@ -297,7 +297,7 @@ namespace Tavern
                     : i == 1 ? (S.candidates.Count > 0 && Sim.FreeRoom(S) >= 0) || S.heroes.Exists(h => Skills.Pending(h) >= 0)
                     : i == 2 ? Sim.MerchantHere(S)
                     : i == 3 ? CheapestUpgrade() <= S.gold || S.requests.Exists(r => Sim.CanFulfil(S, r))
-                    : Sim.CanSell(S);
+                    : Sim.CanSell(S) || Achievements.Claimable(S) > 0;
                 string label = names[i] + (dot ? "\n<color=#FFE066>●</color>" : "");
                 if (Btn(R(10 + i * (w + 8), y + 8, w, NavH - 20), label, sel ? sNavSel : sNav))
                 {
@@ -420,7 +420,22 @@ namespace Tavern
         void QuestsScreen()
         {
             var reg = Sim.Reg(S);
-            float y = BeginPanel("Quest Board", reg.name + "   ·   parties out " + S.active.Count + " / " + S.board);
+            float y = BeginPanel("Quest Board", reg.name + "   ·   parties out " + S.active.Count + " / " + Sim.Parties(S));
+
+            var se = Seasons.Current();
+            if (se != null)
+            {
+                var sq = Seasons.Quest(S);
+                bool doneToday = S.seasonDay == Sim.Today();
+                y = Section(y, "<color=#" + ColorUtility.ToHtmlStringRGB(se.col) + ">" + se.name + " festival!</color>");
+                Card(y, 128);
+                Label(L(26, y + 8, LW - 230, 40), sq.name, sBold, se.col);
+                Label(L(26, y + 46, LW - 230, 32), sq.blurb, sLS, new Color(1, 1, 1, 0.8f));
+                Label(L(26, y + 80, LW - 230, 34), "Once a day · power <b>" + Num.F(sq.power) + "</b> · reward: <color=#" + Gear.RarityHex[3] + ">" + se.item + "</color>", sLS);
+                if (doneToday) Label(L(LW - 186, y + 24, 160, 80), "<color=#8CE07A><b>DONE</b></color>\n<size=" + F(18) + ">back tomorrow</size>", sSmall);
+                else if (Btn(L(LW - 186, y + 26, 160, 74), "VIEW", sBtnSmall)) OpenQuest(3, 0);
+                y += 138;
+            }
 
             // daily bounties
             y = Section(y, "Daily bounties  <size=" + F(19) + "><color=#bbbbbb>new ones every day</color></size>");
@@ -509,7 +524,7 @@ namespace Tavern
             y += 264;
 
             if (selKind == 2) { Label(L(20, y, LW - 40, 60), "<color=#C58CFF>After each floor you choose: go deeper or come home with the loot. A failed floor loses half of it.</color>", sSmall); y += 64; }
-            bool full = S.active.Count >= S.board;
+            bool full = S.active.Count >= Sim.Parties(S);
             if (full) { Label(L(20, y, LW - 40, 60), "<color=#FF9A6B>All parties are out. Wait for one to return, or upgrade the Quest Board.</color>", sSmall); y += 64; }
             if (Btn(L(6, y, (LW - 22) * 0.4f, 84), "BEST PARTY", sBtnSmall)) AutoParty();
             bool can = !full && list.Count > 0;
@@ -597,6 +612,25 @@ namespace Tavern
                 y = UpgradeCard(y, "Hire a Cook", S.cook ? "Keeps the pantry stocked, even while you're away (" + (Sim.CookRate(S) * 60).ToString("0.#") + " meals/min)." : "Cooks meals automatically, even while you're away.", null, Sim.CookPrice(S), S.cook, () => Sim.BuyCook(S), "The cook is hired!");
             y = UpgradeCard(y, "Hire a Brewer", S.brewer ? "Your brewer makes the common room earn 50% more." : "+50% common room income.", S.brewer ? null : "Bar income x1.5", Sim.BrewerPrice(S), S.brewer, () => Sim.BuyBrewer(S), "The brewer is hired!");
 
+            y = Section(y + 6, "Decorations  <size=" + F(19) + "><color=#bbbbbb>" + S.decor.Count + "/" + Decor.All.Length + " · kept when you sell</color></size>");
+            for (int i = 0; i < Decor.All.Length; i++)
+            {
+                var d = Decor.All[i];
+                bool has = Decor.Has(S, i);
+                bool locked = S.rank < d.rank;
+                Card(y, 96);
+                Label(L(26, y + 6, LW - 250, 40), (has ? "<color=#8CE07A>✓ </color>" : "") + "<b>" + d.name + "</b>", sL);
+                Label(L(26, y + 48, LW - 250, 36), locked ? "<color=#999999>Needs tavern rank " + d.rank + "</color>" : "<color=#8CE0FF>" + d.desc + "</color>", sLS);
+                if (has) Label(L(LW - 212, y + 12, 190, 72), "<b>OWNED</b>", sText, Pal.H("8CE07A"));
+                else if (!locked)
+                {
+                    double c = Decor.Cost(S, i);
+                    bool can = S.gold >= c;
+                    if (Btn(L(LW - 212, y + 12, 190, 72), "<size=" + F(18) + ">BUY</size>\n" + Num.F(c), can ? sBtn : sBtnOff) && can) Bought(Decor.Buy(S, i), d.name + " is up!");
+                }
+                y += 104;
+            }
+
             y = Section(y + 6, "Guest rooms");
             for (int i = 0; i < RoomTier.Slots; i++)
             {
@@ -643,76 +677,5 @@ namespace Tavern
             EndPanel(y);
         }
 
-        // ------------------------------------------------------------------ more: prestige, legends, stats, settings
-        void MoreScreen()
-        {
-            float y = BeginPanel("More");
-            var reg = Sim.Reg(S);
-            Card(y, 300);
-            Label(L(26, y + 10, LW - 52, 44), "<b>Sell the Tavern</b>", sL, Pal.H("FFD36B"));
-            var next = Regions.Get(Sim.NextRegion(S));
-            string body = "Sell everything and open a new tavern" + (next != reg ? " at the <b>" + next.name + "</b> (" + next.sub.ToLower() + ")" : " here, with a bigger reputation") +
-                ". You keep your Reputation (+10% gold each), your Legends, and your best hero with their gear.";
-            Label(L(26, y + 54, LW - 52, 120), body, sLT);
-            if (Sim.CanSell(S))
-            {
-                Label(L(26, y + 172, LW - 52, 40), "You'd gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (from " + Num.F(S.runGold) + " gold earned)", sLS);
-                if (Btn(L(26, y + 214, LW - 52, 72), "SELL THE TAVERN")) confirmSell = true;
-            }
-            else
-            {
-                Label(L(26, y + 172, LW - 52, 70), "<color=#FF9A6B>Defeat <b>" + reg.quests[9].name + "</b> to make your tavern famous enough to sell.</color>", sLT);
-                Label(L(26, y + 240, LW - 52, 40), "Reputation now: <b>" + S.rep + "</b>", sLS);
-            }
-            y += 310;
-
-            // legends
-            y = Section(y, "Legends  <size=" + F(19) + "><color=#bbbbbb>+" + Mathf.RoundToInt((float)Legends.Gold(S) * 100) + "% gold · +" + (Legends.Success(S) * 100).ToString("0.#") + "% success</color></size>");
-            if (S.bard <= 0) { Label(L(26, y, LW - 52, 60), "<color=#bbbbbb>Build the Bard Stage (TAVERN) and the bard will sing of your victories.</color>", sLS); y += 64; }
-            for (int i = 0; i < reg.quests.Length; i++)
-            {
-                var q = reg.quests[i];
-                bool has = S.legends.Contains(q.id);
-                if (!Sim.Unlocked(S, i) && !has) continue;
-                string bonus = q.boss ? "+10% gold, +2% success" : "+3% gold, +0.5% success";
-                string txt = has ? "<color=#FFD36B>♪ The Ballad of " + q.name + "</color>  <color=#bbbbbb>" + bonus + "</color>" : "<color=#bbbbbb>" + q.name + ": " + Mathf.Min(S.wins[i], Legends.Need(q)) + "/" + Legends.Need(q) + " wins</color>";
-                Label(L(26, y, LW - 52, 36), txt, sLS);
-                y += 38;
-            }
-            int other = 0;
-            foreach (var id in S.legends) { bool here = false; foreach (var q in reg.quests) if (q.id == id) here = true; if (!here) other++; }
-            if (other > 0) { Label(L(26, y, LW - 52, 36), "<color=#FFD36B>+ " + other + " legends from earlier taverns</color>", sLS); y += 40; }
-            y += 10;
-
-            Card(y, 236);
-            Label(L(26, y + 10, LW - 52, 40), "<b>Tavern records</b>", sL, Pal.H("FFE7A3"));
-            int wins = 0; foreach (int w in S.wins) wins += w;
-            string st = "Gold earned here: " + Num.F(S.runGold) + "\nGold earned ever: " + Num.F(S.totalGold) + "\nQuests won here: " + wins + "   ·   bosses slain: " + S.legendWins +
-                        "\nTaverns sold: " + S.sells + "   ·   heroes fallen: " + S.fallen.Count + "   ·   deepest floor: " + S.deepest;
-            Label(L(26, y + 52, LW - 52, 180), st, sLT);
-            y += 246;
-
-            Card(y, 120);
-            float bw = (LW - 64) / 2;
-            if (Btn(L(26, y + 24, bw, 72), S.sound ? "SOUND: ON" : "SOUND: OFF", S.sound ? sBtnSel : sBtnOff)) { S.sound = !S.sound; Sfx.I.Apply(S.sound); S.Save(); }
-            if (Btn(L(38 + bw, y + 24, bw, 72), S.vibrate ? "VIBRATION: ON" : "VIBRATION: OFF", S.vibrate ? sBtnSel : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
-            y += 130;
-
-            Card(y, 560);
-            Label(L(26, y + 10, LW - 52, 40), "<b>How to run a tavern</b>", sL, Pal.H("FFE7A3"));
-            string help =
-                "• Gold flows in all the time. While the game is closed you earn 60% of it, for up to 8 hours.\n" +
-                "• Quests are the best source of gold and the only source of gear. Bounties change every day.\n" +
-                "• Adventurers wait at the door: hire the ones you like into free rooms. Better rooms bring stronger ones, and heroes resting at home slowly gain XP.\n" +
-                "• Equip weapons, armour and trinkets in HEROES. Sell or salvage the rest, and upgrade the best at the blacksmith.\n" +
-                "• At levels 5, 10, 15, 20 and 25 heroes learn a skill: pick one of two.\n" +
-                "• A failed quest wounds the party. If it was too hard for them, heroes can die.\n" +
-                "• Slay the region boss, then sell the tavern for Reputation and move on.";
-            Label(L(26, y + 52, LW - 52, 500), help, sLT);
-            y += 570;
-            Label(L(20, y, LW - 40, 40), GameInfo.Name + "  ·  v" + Application.version, sTiny, new Color(1, 1, 1, 0.5f));
-            y += 50;
-            EndPanel(y);
-        }
     }
 }

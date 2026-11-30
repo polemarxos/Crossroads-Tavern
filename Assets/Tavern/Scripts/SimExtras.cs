@@ -14,7 +14,7 @@ namespace Tavern
         static void TickExtras(State s, double now)
         {
             // adventurers waiting at the door
-            if (s.candidates.Count < 3 && now >= s.nextCandidate)
+            if (s.candidates.Count < 3 + Rank.ExtraCandidates(s) && now >= s.nextCandidate)
             {
                 int tier = R01() < 0.6 ? BestTier(s) : rnd.Next(BestTier(s) + 1);
                 s.candidates.Add(NewHero(s, tier, new System.Random(rnd.Next())));
@@ -78,6 +78,7 @@ namespace Tavern
             h.room = room;
             h.status = 0;
             s.heroes.Add(h);
+            s.st.hires++;
             if (s.candidates.Count < 3 && s.nextCandidate < Clock.Now + 20) s.nextCandidate = Clock.Now + CandidateGap;
             return true;
         }
@@ -198,6 +199,8 @@ namespace Tavern
                 parts.Add(Gear.Colored(it));
             }
             s.requests.Remove(r);
+            s.st.requests++;
+            Rank.Add(s, 30);
             return string.Join(", ", parts);
         }
 
@@ -207,15 +210,16 @@ namespace Tavern
 
         public static bool BuyShop(State s, Item it)
         {
-            if (!MerchantHere(s) || Gear.StashCount(s) >= Gear.StashCap || !Pay(s, ShopPrice(s, it))) return false;
+            if (!MerchantHere(s) || Gear.StashCount(s) >= Gear.Cap(s) || !Pay(s, ShopPrice(s, it))) return false;
             s.shop.Remove(it);
             s.items.Add(it);
+            s.st.merchantBuys++;
             return true;
         }
 
         // ---------------- gear actions ----------------
-        public static void SellItem(State s, Item it) { AddGold(s, Gear.Value(s, it)); s.items.Remove(it); }
-        public static void Salvage(State s, Item it) { s.scrap += Gear.Scrap(it); s.items.Remove(it); }
+        public static void SellItem(State s, Item it) { AddGold(s, Gear.Value(s, it)); s.items.Remove(it); s.st.itemsSold++; }
+        public static void Salvage(State s, Item it) { s.scrap += Gear.Scrap(it); s.items.Remove(it); s.st.salvaged++; }
 
         public static bool Upgrade(State s, Item it)
         {
@@ -223,6 +227,8 @@ namespace Tavern
             s.scrap -= Gear.UpScrap(it);
             s.gold -= Gear.UpGold(s, it);
             it.up++;
+            s.st.smithUps++;
+            Rank.Add(s, 8);
             return true;
         }
 
@@ -301,6 +307,8 @@ namespace Tavern
                 if (r.NextDouble() < 0.7 + m.loot) Drop(s, q, party, r, m.rarity + q.rarityBoost, res, a.pile);
                 if (a.floor % 5 == 0) Drop(s, q, party, r, m.rarity + q.rarityBoost + 1, res, a.pile, 2);
                 if (a.floor > s.deepest) s.deepest = a.floor;
+                s.st.floors++;
+                Rank.Add(s, 15 + a.floor * 3);
                 res.story = string.Format(q.win, party[r.Next(party.Count)].first);
                 a.waiting = true;
                 return res;

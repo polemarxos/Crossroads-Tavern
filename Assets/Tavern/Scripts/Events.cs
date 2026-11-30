@@ -108,7 +108,7 @@ namespace Tavern
                 title = "A Mysterious Stranger",
                 text = "A hooded stranger offers you a sealed box. \"What's inside? Something worth far more than " + Num.F(box) + " gold.\"",
                 a = "Buy the box (" + Num.F(box) + "g)", b = "Politely decline",
-                canA = () => s.gold >= box && Gear.StashCount(s) < Gear.StashCap,
+                canA = () => s.gold >= box && Gear.StashCount(s) < Gear.Cap(s),
                 doA = () =>
                 {
                     s.gold -= box;

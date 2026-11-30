@@ -19,6 +19,7 @@ namespace Tavern
         public int[] affix = new int[0];
         public int[] val = new int[0];
         public string name = "";
+        public int set = -1;        // gear set (Sets), -1 = none
         public int owner;           // hero id wearing it, 0 = in the stash
 
         public Slot S => (Slot)slot;
@@ -89,6 +90,11 @@ namespace Tavern
             it.power = Mathf.Max(2, Mathf.RoundToInt((float)(questPower * (0.035 + r.NextDouble() * 0.04)) * RarityMul[it.rarity] * slotMul));
             Roll(it, r);
             Name(it, questPower);
+            if ((it.rarity >= 3 && r.NextDouble() < 0.3) || (it.rarity == 2 && r.NextDouble() < 0.1))
+            {
+                it.set = r.Next(Sets.Name.Length);
+                it.name = Sets.Name[it.set] + " " + it.name.Split(new[] { " of " }, StringSplitOptions.None)[0];
+            }
             return it;
         }
 
@@ -122,6 +128,7 @@ namespace Tavern
         public static string Stats(Item it)
         {
             var parts = new List<string> { "<b>" + it.Power + "</b> power" };
+            if (it.set >= 0) parts.Add("<color=#7FE0C8>" + Sets.Name[it.set] + " set</color>");
             for (int i = 0; i < it.affix.Length; i++) parts.Add(AffixText((Affix)it.affix[i], Mathf.RoundToInt(it.val[i] * (1f + 0.08f * it.up))));
             return string.Join(" · ", parts);
         }
@@ -136,7 +143,7 @@ namespace Tavern
         public static int UpScrap(Item it) => 2 * (it.up + 1) * (1 + it.rarity);
         public static double ReforgeGold(State s, Item it) => Math.Floor(Value(s, it) * 0.8 + 50);
         public static int ReforgeScrap(Item it) => 4 * (1 + it.rarity) * (1 + it.rarity);
-        public const int StashCap = 40;
+        public static int Cap(State s) => 40 + Rank.ExtraStash(s);
 
         public static Item Equipped(State s, Hero h, Slot slot)
         {
@@ -164,6 +171,7 @@ namespace Tavern
             var cur = Equipped(s, h, it.S);
             if (cur != null) cur.owner = 0;
             it.owner = h.id;
+            if (it.set >= 0 && Sets.Count(s, h, it.set) == 3) s.st.setsDone++;
         }
 
         /// <summary>Score used by auto-equip: power plus a little for affixes.</summary>
@@ -190,7 +198,7 @@ namespace Tavern
         /// <summary>Adds a drop to the stash; when the stash is full the item is salvaged for scrap instead.</summary>
         public static bool Add(State s, Item it)
         {
-            if (StashCount(s) >= StashCap) { s.scrap += Scrap(it); return false; }
+            if (StashCount(s) >= Cap(s)) { s.scrap += Scrap(it); return false; }
             s.items.Add(it);
             return true;
         }
