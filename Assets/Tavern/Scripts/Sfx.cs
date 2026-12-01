@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Tavern
 {
     /// <summary>All sound is synthesised at startup: coins, bells, hammer, fire, crowd murmur and a lute tune. No audio assets.</summary>
-    public class Sfx : MonoBehaviour
+    public partial class Sfx : MonoBehaviour
     {
         public static Sfx I;
         const int SR = 32000;
@@ -14,7 +14,10 @@ namespace Tavern
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource[] pool;
         int next;
-        AudioSource fire, crowd, lute, rainSrc;
+        AudioSource fire, crowd, musA, musB, rainSrc;
+        string curTrack;
+        float musFade = 1f;
+        const float MusVol = 0.2f;
         public float rainLevel;
         readonly System.Random rng = new System.Random(11);
         public float crowdLevel = 0.2f;
@@ -32,7 +35,10 @@ namespace Tavern
             BuildAll();
             fire = Loop("fire", 0.09f);
             crowd = Loop("crowd", 0.05f);
-            lute = Loop("lute", 0.2f);
+            musA = Loop("lute", 0.2f);
+            musB = Loop("lute", 0f);
+            musB.Stop();
+            curTrack = "lute";
             rainSrc = Loop("rainloop", 0f);
         }
 
@@ -65,6 +71,7 @@ namespace Tavern
             float dt = Time.unscaledDeltaTime;
             crowd.volume = Mathf.MoveTowards(crowd.volume, 0.03f + crowdLevel * 0.08f, dt * 0.2f);
             rainSrc.volume = Mathf.MoveTowards(rainSrc.volume, rainLevel * 0.22f, dt * 0.15f);
+            UpdateMusic(dt);
         }
 
         float N() => (float)(rng.NextDouble() * 2.0 - 1.0);
@@ -260,6 +267,7 @@ namespace Tavern
                     }
                 Store("lute", d, true);
             }
+            BuildMusic();
         }
     }
 }

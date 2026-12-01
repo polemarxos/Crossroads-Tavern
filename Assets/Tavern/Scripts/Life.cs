@@ -75,12 +75,38 @@ namespace Tavern
             return h;
         }
 
+        public static double SellPrice(State s, Horse x) => x.breed == 4 ? Math.Floor(HorsePrice(s, 3) * 2) : Math.Floor(HorsePrice(s, x.breed) * 0.5);
+
+        public static void Sell(State s, Horse x)
+        {
+            Sim.AddGold(s, SellPrice(s, x));
+            s.horses.Remove(x);
+        }
+
+        /// <summary>The weakest horse that could be traded in for this breed when the stalls are full.</summary>
+        public static Horse TradeIn(State s, int breed)
+        {
+            Horse w = null;
+            foreach (var x in s.horses) if (x.breed < breed && x.breed != 4 && (w == null || x.breed < w.breed)) w = x;
+            return w;
+        }
+
         public static bool Buy(State s, int breed)
         {
-            if (s.horses.Count >= Stalls(s) || !BreedUnlocked(s, breed)) return false;
+            if (!BreedUnlocked(s, breed)) return false;
             double p = HorsePrice(s, breed);
+            Horse trade = null;
+            if (s.horses.Count >= Stalls(s))
+            {
+                trade = TradeIn(s, breed);
+                if (trade == null) return false;
+                p -= SellPrice(s, trade);
+            }
             if (p < 0 || !Sim.Pay(s, p)) return false;
-            Add(s, breed);
+            int owner = 0;
+            if (trade != null) { owner = trade.owner; s.horses.Remove(trade); }
+            var h = Add(s, breed);
+            h.owner = owner;   // the rider keeps riding, on a better horse
             return true;
         }
 

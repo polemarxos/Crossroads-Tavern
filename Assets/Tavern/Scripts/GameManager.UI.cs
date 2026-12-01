@@ -150,6 +150,22 @@ namespace Tavern
             GUI.color = Color.white;
         }
 
+        GUIStyle sPriceOn, sPriceOff;
+
+        /// <summary>A button showing a coin and a price. The label has no background, so there's no box inside the box.</summary>
+        bool PriceBtn(Rect r, double cost, bool can, string prefix = "")
+        {
+            if (sPriceOn == null)
+            {
+                sPriceOn = TextStyle(fBold, 24, TextAnchor.MiddleCenter, new Color(0.24f, 0.13f, 0.03f));
+                sPriceOff = TextStyle(fBold, 22, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.55f));
+            }
+            bool hit = Btn(r, "", can ? sBtn : sBtnOff);
+            Icon("coin", new Rect(r.x + 14 * ui, r.y + r.height / 2 - 15 * ui, 30 * ui, 30 * ui), can ? Color.white : new Color(1, 1, 1, 0.5f));
+            GUI.Label(new Rect(r.x + 46 * ui, r.y, r.width - 54 * ui, r.height), prefix + Num.F(cost), can ? sPriceOn : sPriceOff);
+            return hit && can;
+        }
+
         bool Btn(Rect r, string s, GUIStyle st = null)
         {
             if (GUI.Button(r, s, st ?? sBtn) && !listDragged) { Sfx.I.Play("ui", 0.5f); return true; }
@@ -242,6 +258,7 @@ namespace Tavern
             else if (evt != null) EventDialog();
             else if (loginOpen) LoginDialog();
             else if (storyOpen != null) StoryDialog();
+            else if (dice != null) DiceDialog();
         }
 
         void TopBar()
@@ -255,7 +272,7 @@ namespace Tavern
             var reg = Sim.Reg(S);
             float hr = DayTime.Hour;
             var wx = Weather.Now(S);
-            string sub = reg.name.ToUpper() + "  ·  " + DayTime.Phase(hr) + " " + System.DateTime.Now.ToString("HH:mm") + (wx != Wx.Clear ? " · " + Weather.Name(wx) : "") + "  ·  " + Rank.Title(S.rank) + " " + S.rank;
+            string sub = S.tavernName.ToUpper() + "  ·  " + DayTime.Phase(hr) + " " + System.DateTime.Now.ToString("HH:mm") + (wx != Wx.Clear ? " · " + Weather.Name(wx) : "") + "  ·  Rank " + S.rank;
             Label(R(20, y + 6, VW - 40, 26), sub, TextStyle(fBold, 16, TextAnchor.MiddleCenter, cMuted));
 
             Icon("coin", R(18, y + 40, 64, 64));
@@ -352,6 +369,7 @@ namespace Tavern
                 if (WorldTag(view.RoomLabelPoint(i), txt, t < 0 ? "tavern" : null, t < 0 && S.gold >= Sim.RoomCost(S, i))) { selRoom = slot; Open(Screen2.Room); }
             }
             WorldTag(view.CommonPoint, "<b>Common Room</b> · Lv " + S.bar, null, false);
+            WorldTag(view.SignPoint + new Vector3(0, 0.5f, 0), "<color=#FFD36B><b>" + S.tavernName + "</b></color>", null, false);
             if (S.requests.Count > 0)
                 if (WorldTag(view.CommonPoint + new Vector3(0, -0.75f, 0), "<b>" + S.requests.Count + (S.requests.Count == 1 ? " guest needs" : " guests need") + " you!</b>  Tap", "bell", true)) Open(Screen2.Tavern);
             if (WorldTag(view.KitchenPoint, S.kitchen > 0 ? "<b>Kitchen</b> · Lv " + S.kitchen : "<b>Build the kitchen</b>\n" + Num.F(Sim.KitchenCost(S)) + " gold", S.kitchen > 0 ? "meal" : "tavern", S.kitchen <= 0 && S.gold >= Sim.KitchenCost(S)) && S.kitchen <= 0) Open(Screen2.Tavern);

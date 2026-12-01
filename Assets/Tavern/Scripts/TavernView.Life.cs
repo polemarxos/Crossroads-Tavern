@@ -107,6 +107,7 @@ namespace Tavern
         /// <summary>Heroes at home pace around their room.</summary>
         void Pace(Fig f, float t)
         {
+            if (Sleeping) { Sleep(f); return; }
             float k = Mathf.Sin((t + f.phase) * 0.35f);
             float dx = k * 0.8f, v = Mathf.Cos((t + f.phase) * 0.35f);
             f.go.transform.position = f.home + new Vector3(dx, Mathf.Abs(v) > 0.2f ? Mathf.Abs(Mathf.Sin(t * 8f + f.phase)) * 0.035f : 0f, 0);

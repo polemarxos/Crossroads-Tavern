@@ -115,6 +115,8 @@ namespace Tavern
             }
             Bonds.Apply(s, party, m);
             Stable.Apply(s, party, m);
+            m.xp += Mentors.Xp(s);
+            foreach (var h in party) m.heroPower[h.id] = (m.heroPower.TryGetValue(h.id, out var mp) ? mp : 0) + Mentors.ClassPower(s, h.cls);
             m.success += Staff.Success(s);
             m.time -= Weather.QuestSlow(Weather.Now(s));
             m.success += Decor.Sum(s, d => d.success);

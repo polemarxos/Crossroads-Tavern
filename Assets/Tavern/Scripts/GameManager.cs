@@ -24,6 +24,8 @@ namespace Tavern
         bool welcome;
         bool confirmSell;
         int confirmDismiss = -1;
+        int confirmHorse, confirmRetire = -1;
+        DiceGame dice;
         float saveT, achT;
         ActiveQuest dungeonChoice;
         QuestResult lastFloor;
@@ -62,7 +64,7 @@ namespace Tavern
             view.blocks = BlocksPointer;
         }
 
-        bool Modal => reveal != null || welcome || confirmSell || dungeonChoice != null || evt != null || loginOpen || storyOpen != null;
+        bool Modal => reveal != null || welcome || confirmSell || dungeonChoice != null || evt != null || loginOpen || storyOpen != null || dice != null;
 
         void Update()
         {
@@ -80,6 +82,7 @@ namespace Tavern
             Rank.RankUps.Clear();
             NetUpdate(Time.unscaledDeltaTime);
             LifeUpdate(Time.unscaledDeltaTime);
+            DiceUpdate(Time.unscaledDeltaTime);
 
             // random events
             if (!Modal && screen == Screen2.None && S.heroes.Count > 0 && S.tut >= 99 && Clock.Now >= S.nextEvent)
@@ -178,7 +181,7 @@ namespace Tavern
             }
         }
 
-        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : selKind == 4 ? DayTime.NightDef(S, selQuest) : selKind == 5 ? WorldBoss.Def(S) : Sim.Reg(S).quests[selQuest];
+        QuestDef SelDef() => selKind == 1 ? Sim.BountyDef(S, selQuest) : selKind == 2 ? Sim.FloorDef(S, 1) : selKind == 3 ? (Seasons.Quest(S) ?? Sim.Reg(S).quests[0]) : selKind == 4 ? DayTime.NightDef(S, selQuest) : selKind == 5 ? WorldBoss.Def(S) : selKind == 6 ? Sim.PersonalFor(S, selQuest) : Sim.Reg(S).quests[selQuest];
 
         void OpenQuest(int kind, int qi)
         {
@@ -202,6 +205,7 @@ namespace Tavern
             var home = S.heroes.FindAll(h => h.Home);
             home.Sort((a, b) => (Sim.Power(b) * (b.cls == q.favored ? 1.25 : 1)).CompareTo(Sim.Power(a) * (a.cls == q.favored ? 1.25 : 1)));
             var pick = new List<Hero>();
+            if (selKind == 6) { var ph = S.HeroById(selQuest); if (ph != null && ph.Home) { pick.Add(ph); home.Remove(ph); } }
             foreach (var h in home)
             {
                 if (pick.Count >= 3) break;

@@ -16,6 +16,7 @@ namespace Tavern
             y = StoryCard(y);
             y = Section(y + 4, "World boss", "this week, together with every innkeeper");
             y = BossCard(y);
+            y = PersonalSection(y);
 
             var se = Seasons.Current();
             if (se != null)
@@ -140,6 +141,7 @@ namespace Tavern
             if (bonus.Length > 0) ty += Txt(22, ty, LW - 44, "<color=#8CC8FF>" + bonus + "</color>", sSmall) + 2;
             ty += Txt(22, ty, LW - 44, danger ? "<color=#FF8A70><b>Danger!</b> The party is too weak. Heroes may die if this fails.</color>" : list.Count > 0 ? "If it fails, heroes come back wounded." : "Pick up to 3 heroes below.", sSmall) + 2;
             if (selKind == 5) ty += Txt(22, ty, LW - 44, "<color=#FF9A6B>World boss: nobody dies. The stronger the party (compared with your best quest), the more damage it deals.</color>", sSmall) + 2;
+            if (selKind == 6) ty += Txt(22, ty, LW - 44, "<color=#FFB347>" + (S.HeroById(selQuest)?.first ?? "The hero") + " must be in the party. It's their story.</color>", sSmall) + 2;
             if (selKind == 2) ty += Txt(22, ty, LW - 44, "<color=#C58CFF>After each floor you choose: go deeper or come home. A failed floor loses half the loot.</color>", sSmall) + 2;
             cardH["qsum"] = ty - top + 14;
             y = ty + 26;
@@ -148,7 +150,7 @@ namespace Tavern
             if (full) y += Txt(20, y, LW - 40, "<color=#FF9A6B>All parties are out. Wait for one to return, or upgrade the Quest Board.</color>", sSmall) + 10;
             float bw = (LW - 18) * 0.4f;
             if (Btn(L(4, y, bw, 84), "Best party", sBtnDark)) AutoParty();
-            bool can = !full && list.Count > 0;
+            bool can = !full && list.Count > 0 && (selKind != 6 || party.Contains(selQuest));
             if (Btn(L(14 + bw, y, LW - 22 - bw, 84), "Send the party", can ? sBtnG : sBtnOff) && can) { StartSelected(); EndPanel(y); return; }
             y += 100;
 
@@ -184,9 +186,7 @@ namespace Tavern
             {
                 bool can = S.gold >= cost;
                 var r = RightBtn(y, h, 186, 80);
-                if (Btn(r, "", can ? sBtn : sBtnOff)) Bought(can && buy(), doneToast);
-                Icon("coin", new Rect(r.x + 14 * ui, r.y + r.height / 2 - 15 * ui, 30 * ui, 30 * ui), can ? Color.white : new Color(1, 1, 1, 0.5f));
-                GUI.Label(new Rect(r.x + 46 * ui, r.y, r.width - 54 * ui, r.height), Num.F(cost), can ? sBtn : sBtnOff);
+                if (PriceBtn(r, cost, can)) Bought(buy(), doneToast);
             }
             return y + h + 10;
         }
@@ -211,6 +211,8 @@ namespace Tavern
                 }
                 y += h + 10;
             }
+
+            y = DiceSection(y);
 
             y = Section(y + 6, "Upgrades");
             int bl = S.bar;
@@ -240,9 +242,7 @@ namespace Tavern
                     double c = Decor.Cost(S, i);
                     bool can = S.gold >= c;
                     var r = RightBtn(y, h, 186, 70);
-                    if (Btn(r, "", can ? sBtn : sBtnOff) && can) Bought(Decor.Buy(S, i), d.name + " is up!");
-                    Icon("coin", new Rect(r.x + 14 * ui, r.y + r.height / 2 - 15 * ui, 30 * ui, 30 * ui));
-                    GUI.Label(new Rect(r.x + 46 * ui, r.y, r.width - 54 * ui, r.height), Num.F(c), can ? sBtn : sBtnOff);
+                    if (PriceBtn(r, c, can)) Bought(Decor.Buy(S, i), d.name + " is up!");
                 }
                 y += h + 10;
             }

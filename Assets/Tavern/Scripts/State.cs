@@ -24,6 +24,7 @@ namespace Tavern
         public double busyUntil;    // status 3: escorting a guest
         public string busyWhat = "";
         public int pet = -1;
+        public int personal;        // personal quest step 0..3
 
         public string Name => first + " " + epithet;
         public bool Home => status == 0;
@@ -129,6 +130,11 @@ namespace Tavern
         public int storyStep;
         public int bossWeek, bossDmg, bossClaim;
 
+        // ---- 0.7.0 ----
+        public List<Mentor> mentors = new List<Mentor>();
+        public string tavernName = "";
+        public int signColor, emblem, diceWins, diceGames;
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -172,6 +178,8 @@ namespace Tavern
             if (st == null) st = new Stats();
             if (staff == null || staff.Length != 4) { var a2 = new int[4]; if (staff != null) Array.Copy(staff, a2, Math.Min(4, staff.Length)); staff = a2; }
             if (horses == null) horses = new List<Horse>();
+            if (mentors == null) mentors = new List<Mentor>();
+            if (string.IsNullOrEmpty(tavernName)) tavernName = "The Crossroads Tavern";
             if (taskType == null || taskType.Length != 3) taskType = new int[3];
             if (taskTarget == null || taskTarget.Length != 3) taskTarget = new double[3];
             if (taskBase == null || taskBase.Length != 3) taskBase = new double[3];

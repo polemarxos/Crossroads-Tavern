@@ -448,6 +448,7 @@ namespace Tavern
             foreach (var lp in lanternAt) Glow(world, lp, 0.8f, new Color(1f, 0.7f, 0.3f, 0.7f));
             // the lantern by the door
             Glow(world, Door + new Vector3(0.1f, 2.75f, -0.85f), 0.9f, new Color(1f, 0.7f, 0.3f, 0.8f));
+            BuildSign();
         }
 
         void BuildShell(MB mb, Region reg, Color stone, Color stoneDark)
@@ -506,9 +507,7 @@ namespace Tavern
 
             // hanging tavern sign
             Bx(mb, new Vector3(x0 - Wall - 1.6f, 3.0f, Door.z - 1.25f), new Vector3(x0 - Wall, 3.08f, Door.z - 1.17f), Pal.H("2B2B2B"));
-            Bx(mb, new Vector3(x0 - Wall - 1.5f, 2.2f, Door.z - 1.24f), new Vector3(x0 - Wall - 0.4f, 2.95f, Door.z - 1.18f), wood);
-            Kit.Cone(mb, Kit.TRS(new Vector3(x0 - Wall - 0.95f, 2.35f, Door.z - 1.26f), Quaternion.identity, Vector3.one), 7, 0.16f, 0.16f, 0.42f, Pal.H("E3A23A"), 0.05f, 5);
-            Kit.Ico(mb, Kit.TRS(new Vector3(x0 - Wall - 0.95f, 2.8f, Door.z - 1.26f), Quaternion.identity, new Vector3(0.2f, 0.1f, 0.2f)), 1, Color.white, 0.1f, 0.04f, 6);
+            // (the board itself is built by BuildSign, so it can be renamed and repainted)
 
             // floors (slabs with thick front beams)
             for (int f = -1; f <= 4; f++)
@@ -642,6 +641,7 @@ namespace Tavern
                     Bx(mb, new Vector3(wx - 0.45f, o.y + 1.3f, D - 0.08f), new Vector3(wx + 0.45f, o.y + 2.3f, D - 0.05f), S.region == 1 ? Pal.H("AFC8E8") : Pal.H("F3B27A"));
                     Bx(mb, new Vector3(wx - 0.02f, o.y + 1.3f, D - 0.1f), new Vector3(wx + 0.02f, o.y + 2.3f, D - 0.07f), Pal.H("5A3A22"));
                     Bx(mb, new Vector3(wx - 0.45f, o.y + 1.78f, D - 0.1f), new Vector3(wx + 0.45f, o.y + 1.82f, D - 0.07f), Pal.H("5A3A22"));
+                    glowsAt.Add(new Vector3(wx, o.y + 1.8f, D - 0.1f));
                 }
                 float bx = o.x + 0.25f;
                 switch (tier)
@@ -699,6 +699,7 @@ namespace Tavern
             Obj(go.transform, "mesh", m);
             if (tier >= 0)
             {
+                // the lamp gets brighter at night (see UpdateDay)
                 var rl = new GameObject("Room Light").AddComponent<Light>();
                 rl.transform.SetParent(go.transform, false);
                 rl.transform.position = o + new Vector3(W / 4, H * 0.7f, D * 0.45f);
@@ -707,6 +708,7 @@ namespace Tavern
                 rl.range = 5.5f;
                 rl.intensity = 0.55f + tier * 0.25f;
                 rl.shadows = LightShadows.None;
+                roomLights.Add(new KeyValuePair<Light, float>(rl, rl.intensity));
             }
             foreach (var p in glowsAt) Glow(go.transform, p + new Vector3(0, 0, -0.05f), tier == 3 ? 1.6f : 0.8f, new Color(1f, 0.75f, 0.35f, tier == 3 ? 0.55f : 0.45f));
             HitBox(go.transform, "room:" + slot, o + new Vector3(w / 2, H / 2, D / 2), new Vector3(w - 0.2f, H - 0.2f, D));
@@ -1279,13 +1281,15 @@ namespace Tavern
             {
                 if (h.status == 1 || h.status == 3 || h.room < 0) continue;
                 seen.Add(h.id);
-                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7 + (h.pet + 1) * 100000;
+                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7 + (h.pet + 1) * 100000 + (S.rooms[h.room] + 1) * 10000000;
                 if (heroFigs.TryGetValue(h.id, out var f) && f.key == key) continue;
                 if (f != null) Destroy(f.go);
                 var o = RoomOrigin(h.room);
                 var pos = o + new Vector3(W / 2 - (S.rooms[h.room] >= 2 ? 2.1f : 2.6f), 0.02f, 2.0f);
                 f = NewFig(Figures.Hero(h, h.status == 2, h.pet), pos);
                 f.key = key;
+                f.state = S.rooms[h.room];
+                f.target = BedPoint(o, S.rooms[h.room]);
                 heroFigs[h.id] = f;
             }
             var gone = new List<int>();
@@ -1553,6 +1557,7 @@ namespace Tavern
                 mGlow.color = new Color(1, 1, 1, Mathf.Lerp(0.6f, 1.15f, night));
                 mStars.color = new Color(1, 1, 1, night * (1f - gloom));
                 foreach (var l in fireLights) if (l != null) l.range = Mathf.Lerp(7f, 9f, night);
+                RoomLightsAtNight(night);
             }
         }
 

@@ -111,7 +111,14 @@ namespace Tavern
             foreach (var x in S.horses)
             {
                 var owner = x.owner != 0 ? S.HeroById(x.owner) : null;
-                Card("horse" + x.id, y, "star", x.name + "  <color=#C9B79A>" + Stable.Breed[x.breed] + "</color>", new[] { HorseText(x.breed), owner != null ? "Ridden by <b>" + owner.first + "</b>" : "In the stable · give it to a hero in Heroes" }, 10, out float hh, null, Stable.Coat[x.breed]);
+                Card("horse" + x.id, y, "star", x.name + "  <color=#C9B79A>" + Stable.Breed[x.breed] + "</color>", new[] { HorseText(x.breed), owner != null ? "Ridden by <b>" + owner.first + "</b>" : "In the stable · give it to a hero in Heroes" }, 170, out float hh, null, Stable.Coat[x.breed], 84);
+                double sp = Stable.SellPrice(S, x);
+                bool sure = confirmHorse == x.id;
+                if (Btn(RightBtn(y, hh, 160, 62), sure ? "Sure? +" + Num.F(sp) : "Sell", sure ? sBtnR : sBtnDark))
+                {
+                    if (sure) { Stable.Sell(S, x); confirmHorse = 0; Sfx.I.Play("coins", 0.6f); Toast(x.name + " found a new home. +" + Num.F(sp) + " gold"); S.Save(); break; }
+                    confirmHorse = x.id;
+                }
                 y += hh + 8;
             }
             bool full = S.horses.Count >= Stable.Stalls(S);
@@ -119,12 +126,13 @@ namespace Tavern
             {
                 if (!Stable.BreedUnlocked(S, b)) continue;
                 double p = Stable.HorsePrice(S, b);
-                bool can = !full && S.gold >= p;
-                Card("buyhorse" + b, y, "star", "Buy a " + Stable.Breed[b], new[] { HorseText(b), full ? "<color=#FF9A6B>All stalls are taken</color>" : null }, 196, out float bh, null, Stable.Coat[b], 84);
+                var trade = full ? Stable.TradeIn(S, b) : null;
+                if (trade != null) p -= Stable.SellPrice(S, trade);
+                bool can = (!full || trade != null) && S.gold >= p;
+                string note = !full ? null : trade != null ? "<color=#FFD36B>Stalls full: trade in " + trade.name + " the " + Stable.Breed[trade.breed].ToLower() + "</color>" : "<color=#FF9A6B>All stalls are taken. Sell a horse to make room.</color>";
+                Card("buyhorse" + b, y, "star", (trade != null ? "Trade up to a " : "Buy a ") + Stable.Breed[b], new[] { HorseText(b), note }, 196, out float bh, null, Stable.Coat[b], 84);
                 var r = RightBtn(y, bh, 186, 66);
-                if (Btn(r, "", can ? sBtn : sBtnOff) && can) Bought(Stable.Buy(S, b), "A new " + Stable.Breed[b].ToLower() + " in the stable!");
-                Icon("coin", new Rect(r.x + 14 * ui, r.y + r.height / 2 - 15 * ui, 30 * ui, 30 * ui));
-                GUI.Label(new Rect(r.x + 46 * ui, r.y, r.width - 54 * ui, r.height), Num.F(p), can ? sBtn : sBtnOff);
+                if (PriceBtn(r, p, can)) Bought(Stable.Buy(S, b), trade != null ? trade.name + " traded for a " + Stable.Breed[b].ToLower() + "!" : "A new " + Stable.Breed[b].ToLower() + " in the stable!");
                 y += bh + 8;
             }
             return y;

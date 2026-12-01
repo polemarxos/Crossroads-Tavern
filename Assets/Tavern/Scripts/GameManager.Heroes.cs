@@ -24,7 +24,7 @@ namespace Tavern
                     "<color=#" + ClassInfo.Hex(c.cls) + ">" + ClassInfo.Name(c.cls) + "</color> · Lv <b>" + c.level + "</b> · power " + Num.F(Sim.BasePower(S, c)),
                     c.quirk == Quirk.None ? "No quirk" : "<b>" + c.quirk + "</b>: " + QuirkInfo.Desc(c.quirk),
                 }, 180, out float h);
-                Badge(L(14, y + h / 2 - 30, 60, 60), c.cls);
+                Portrait(c, L(10, y + h / 2 - 34, 68, 68));
                 if (Btn(RightBtn(y, h, 170, 70), free >= 0 ? "Hire" : "No room", free >= 0 ? sBtnG : sBtnOff) && free >= 0)
                 {
                     string nm = c.first;
@@ -51,7 +51,7 @@ namespace Tavern
                     stat + " · gear " + slots + "/3" + (h.pet >= 0 ? " · " + Pets.Name[h.pet] : "") + (pend ? "  <color=#FFD36B><b>New skill!</b></color>" : ""),
                     BAR,
                 }, 170, out float ch, pend ? sCardHi : sCard);
-                Badge(L(14, y + ch / 2 - 30, 60, 60), h.cls, pend);
+                Portrait(h, L(10, y + ch / 2 - 34, 68, 68));
                 Bar(L(84, Slot("hero" + h.id, 0), LW - 300, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
                 if (Btn(RightBtn(y, ch, 160, 70), "Open", pend ? sBtnG : sBtn)) { selHero = h.id; Open(Screen2.HeroDetail); EndPanel(y); return; }
                 y += ch + 10;
@@ -62,6 +62,7 @@ namespace Tavern
                 foreach (var f in S.fallen)
                     y += Txt(24, y, LW - 48, "† <b>" + f.name + "</b>, " + f.cls + " Lv " + f.level + " — fell at " + f.quest, sSmall) + 6;
             }
+            y = MentorsSection(y);
             EndPanel(y);
         }
 
@@ -148,6 +149,13 @@ namespace Tavern
                     y += Txt(24, y, LW - 48, (b.rival ? "<color=#FF9A6B>" : "<color=#9BE07A>") + "<b>" + Bonds.Label(b) + "</b></color> with <b>" + other.first + "</b> · " + Bonds.Effect(b), sSmall) + 6;
                 }
             }
+
+            // personal story + retirement
+            y += 10;
+            if (h.personal >= 3) y += Txt(10, y, LW - 20, "<color=#FFB347>" + Personal.Name(h) + ": complete.</color>", sSmall) + 10;
+            else if (Personal.Available(h)) y += Txt(10, y, LW - 20, "<color=#FFB347><b>" + Personal.Name(h) + "</b>: \"" + Personal.StepName(h) + "\" is waiting on the Quest Board.</color>", sSmall) + 10;
+            else y += Txt(10, y, LW - 20, "<color=#C9B79A>" + h.first + "'s own story (" + Personal.Name(h) + ") continues at level " + Personal.Levels[h.personal] + ".</color>", sSmall) + 10;
+            y = RetireRow(y, h);
 
             // dismiss
             y += 14;
@@ -282,9 +290,7 @@ namespace Tavern
                 double p = Sim.ShopPrice(S, it);
                 bool can = S.gold >= p && Gear.StashCount(S) < Gear.Cap(S);
                 var r = RightBtn(y, h, 186, 72);
-                if (Btn(r, "", can ? sBtn : sBtnOff) && can) Bought(Sim.BuyShop(S, it), "Bought " + it.name + "!");
-                Icon("coin", new Rect(r.x + 14 * ui, r.y + r.height / 2 - 15 * ui, 30 * ui, 30 * ui));
-                GUI.Label(new Rect(r.x + 46 * ui, r.y, r.width - 54 * ui, r.height), Num.F(p), can ? sBtn : sBtnOff);
+                if (PriceBtn(r, p, can)) Bought(Sim.BuyShop(S, it), "Bought " + it.name + "!");
                 y += h + 8;
             }
             if (S.shop.Count == 0) y += Txt(20, y, LW - 40, "Sold out!", sBody) + 12;

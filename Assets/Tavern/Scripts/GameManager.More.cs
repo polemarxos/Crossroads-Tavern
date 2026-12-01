@@ -118,6 +118,7 @@ namespace Tavern
             if (Btn(L(4, y, bw, 76), S.sound ? "Sound: on" : "Sound: off", S.sound ? sBtnG : sBtnOff)) { S.sound = !S.sound; Sfx.I.Apply(S.sound); S.Save(); }
             if (Btn(L(14 + bw, y, bw, 76), S.vibrate ? "Vibration: on" : "Vibration: off", S.vibrate ? sBtnG : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
             y += 92;
+            y = NameSection(y);
 
             y = Section(y, "Sky preview", "see other times of day · gameplay keeps your real clock");
             string[] pn = { "Auto", "Dawn", "Day", "Evening", "Night" };

@@ -157,7 +157,7 @@ namespace Tavern
         public static bool Unlocked(State s, int qi) => qi == 0 || s.wins[qi - 1] > 0;
 
         public static QuestDef DefFor(State s, ActiveQuest a) =>
-            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : a.kind == 5 ? WorldBoss.Def(s) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
+            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : a.kind == 5 ? WorldBoss.Def(s) : a.kind == 6 ? PersonalFor(s, a.quest) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
 
         public static double PartyPower(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
         {
@@ -210,6 +210,7 @@ namespace Tavern
             if (s.active.Count >= Parties(s) || party.Count == 0 || party.Count > 3) return false;
             if (kind == 3 && (Seasons.Current() == null || s.seasonDay == Today())) return false;
             if (kind == 4 && !DayTime.NightAvailable(s, index)) return false;
+            if (kind == 6) { var ph = s.HeroById(index); if (ph == null || !Personal.Available(ph) || !party.Contains(ph)) return false; }
             if (kind == 0 && !Unlocked(s, index)) return false;
             if (kind == 1 && (s.bountyDone & (1 << index)) != 0) return false;
             if (kind == 2 && !DungeonOpen(s)) return false;
@@ -296,6 +297,12 @@ namespace Tavern
             return list;
         }
 
+        public static QuestDef PersonalFor(State s, int heroId)
+        {
+            var h = s.HeroById(heroId);
+            return h != null ? Personal.Def(s, h) : Reg(s).quests[0];
+        }
+
         public static QuestResult ResolveBoss(State s, ActiveQuest a)
         {
             var party = PartyOf(s, a);
@@ -343,6 +350,7 @@ namespace Tavern
                 res.legends = Legends.Check(s);
                 s.st.questsWon++;
                 if (a.kind == 1) s.st.bounties++;
+                if (a.kind == 6) { var ph = s.HeroById(a.quest); if (ph != null) res.lines.InsertRange(0, Personal.Advance(s, ph, r)); }
                 if (a.kind == 3)
                 {
                     s.st.seasonal++;
@@ -456,6 +464,7 @@ namespace Tavern
                 taps = s.taps,
                 legends = s.legends,
                 migrated = s.migrated,
+                mentors = s.mentors, tavernName = s.tavernName, signColor = s.signColor, emblem = s.emblem, diceWins = s.diceWins, diceGames = s.diceGames,
                 st = s.st, rank = s.rank, rankXp = s.rankXp, ach = s.ach, decor = s.decor,
                 events = s.events, bestLevel = s.bestLevel, bestSworn = s.bestSworn, seasonDay = s.seasonDay, playerName = s.playerName,
                 deepest = s.deepest,

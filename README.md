@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** v0.6.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
+> **Status:** v0.7.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -51,6 +51,9 @@ A 20-chapter story across the four regions, a weekly world boss shared by all pl
 
 ### 🐎 Staff, Stable & Weather
 Barmaid, bouncer, scout and stablehand level up. The stable sells horses that speed up quests. The day follows the phone's clock, and the weather changes every 30 minutes.
+
+### 🎲 Knucklebones, Personal Quests & Mentors
+Play dice with the patrons for gold. Each hero has a three-chapter personal story (levels 8/16/24) that ends with a legendary heirloom, and veterans from level 20 can retire as mentors who boost XP and their class's power. Name your tavern and paint its sign. Music changes with the time of day and the weather, heroes have portraits and sleep in their beds at night.
 
 ### 🗺️ Bounties & Expeditions
 Three daily bounties with modifiers (Elite, Swift, Golden, Relic Hunt), and a dungeon per region: clear floor after floor, then go deeper or bring the loot home.
