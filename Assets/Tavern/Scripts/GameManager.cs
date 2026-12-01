@@ -20,7 +20,8 @@ namespace Tavern
         readonly Queue<QuestResult> reveals = new Queue<QuestResult>();
         QuestResult reveal;
         float revealT;
-        double welcomeGold, welcomeSecs;
+        AwayReport awayRep;
+        float idleT;
         bool welcome;
         bool confirmSell;
         int confirmDismiss = -1;
@@ -50,10 +51,9 @@ namespace Tavern
             if (S.lastSave > 0)
             {
                 double away = Clock.Now - S.lastSave;
-                welcomeGold = Sim.Offline(S, away);
-                welcomeSecs = Math.Min(away, Sim.OfflineCap);
-                welcome = welcomeGold > 0;
+                if (away > 30) { awayRep = Sim.Away(S, away); welcome = !awayRep.Empty; }
             }
+            Notify.Init(S);
             if (S.heroes.Count == 0 && S.candidates.Count == 0) S.nextCandidate = Clock.Now + 2;
             if (S.nextEvent <= 0) S.nextEvent = Clock.Now + 420;
             Sim.News.Clear();
@@ -83,6 +83,7 @@ namespace Tavern
             NetUpdate(Time.unscaledDeltaTime);
             LifeUpdate(Time.unscaledDeltaTime);
             DiceUpdate(Time.unscaledDeltaTime);
+            IdleUpdate(Time.unscaledDeltaTime);
 
             // random events
             if (!Modal && screen == Screen2.None && S.heroes.Count > 0 && S.tut >= 99 && Clock.Now >= S.nextEvent)
@@ -122,21 +123,21 @@ namespace Tavern
         void OnApplicationPause(bool paused)
         {
             if (S == null) return;
-            if (paused) S.Save();
+            if (paused) { S.Save(); Notify.Schedule(S); }
             else if (S.lastSave > 0)
             {
                 double away = Clock.Now - S.lastSave;
                 if (away > 60)
                 {
-                    welcomeGold = Sim.Offline(S, away);
-                    welcomeSecs = Math.Min(away, Sim.OfflineCap);
-                    welcome = welcomeGold > 0;
+                    awayRep = Sim.Away(S, away);
+                    welcome = !awayRep.Empty;
                 }
                 S.lastSave = Clock.Now;
+                Notify.Clear();
             }
         }
 
-        void OnApplicationQuit() { S?.Save(); mq?.Close(); }
+        void OnApplicationQuit() { S?.Save(); if (S != null) Notify.Schedule(S); mq?.Close(); }
 
         // ------------------------------------------------------------------ helpers
         void Toast(string s) { toasts.Add((s, 0f)); if (toasts.Count > 3) toasts.RemoveAt(0); }
@@ -221,6 +222,7 @@ namespace Tavern
             string name = SelDef().name;
             if (Sim.Start(S, selKind, selQuest, list))
             {
+                if (selKind == 0 && S.questMaster && S.repeatDefault) S.active[S.active.Count - 1].repeat = true;
                 if (selKind != 2) view.SendParty(list);
                 Sfx.I.Play("door", 0.7f);
                 Haptics.Buzz();

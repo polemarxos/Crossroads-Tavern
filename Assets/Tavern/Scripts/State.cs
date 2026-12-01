@@ -48,6 +48,7 @@ namespace Tavern
         public List<Item> pile = new List<Item>();
         public int xpSoFar;
         public bool waiting;        // dungeon: floor cleared, waiting for "deeper or home"
+        public bool repeat;         // the Quest Master sends this party again when it returns
     }
 
     [Serializable]
@@ -143,6 +144,10 @@ namespace Tavern
         public List<Caravan> caravans = new List<Caravan>();
         public List<Beast> beasts = new List<Beast>();
 
+        // ---- 0.9.0: idle ----
+        public bool questMaster, repeatDefault = true, steward, stewardOn = true, notify = true, warpGift, notifAsked;
+        public int stewardMask = 31, stewardReserve = 1, ledger, warp1, warp4, warpsUsed;
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -189,6 +194,7 @@ namespace Tavern
             if (mentors == null) mentors = new List<Mentor>();
             if (caravans == null) caravans = new List<Caravan>();
             if (beasts == null) beasts = new List<Beast>();
+            if (!warpGift) { warpGift = true; warp1 += 3; warp4 += 1; }   // a welcome gift for the idle update
             foreach (var h in heroes) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
             foreach (var h in candidates) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
             // older saves could have two horses with the same name

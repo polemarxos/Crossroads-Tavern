@@ -121,6 +121,7 @@ namespace Tavern
             if (Btn(L(14 + bw, y, bw, 76), S.vibrate ? "Vibration: on" : "Vibration: off", S.vibrate ? sBtnG : sBtnOff)) { S.vibrate = !S.vibrate; S.Save(); }
             y += 92;
             y = NameSection(y);
+            y = NotifySection(y);
 
             y = Section(y, "Sky preview", "see other times of day · gameplay keeps your real clock");
             string[] pn = { "Auto", "Dawn", "Day", "Evening", "Night" };

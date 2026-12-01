@@ -269,7 +269,8 @@ namespace Tavern
             Rank.Add(s, 300);
             var it = Gear.Make(s, TopPower(s), new System.Random(), 2, 4);
             Gear.Add(s, it);
-            return "+" + Num.F(g) + " gold, +30 scrap, " + Gear.Colored(it);
+            Warps.Give(s, 1);
+            return "+" + Num.F(g) + " gold, +30 scrap, " + Gear.Colored(it) + ", a 4-hour hourglass";
         }
 
         public static double TopPower(State s)
@@ -304,8 +305,10 @@ namespace Tavern
             {
                 var it = Gear.Make(s, TopPower(s), new System.Random(), 2, 3);
                 Gear.Add(s, it);
-                extra = " and " + Gear.Colored(it);
+                extra = ", " + Gear.Colored(it) + " and a 4-hour hourglass";
+                Warps.Give(s, 1);
             }
+            else if (streak % 7 == 3) { Warps.Give(s, 0); extra = " and a 1-hour hourglass"; }
             return "+" + Num.F(g) + " gold, +" + Math.Min(streak, 7) * 2 + " scrap" + extra;
         }
     }
@@ -502,7 +505,8 @@ namespace Tavern
             string extra = "";
             var it = Gear.Make(s, Goals.TopPower(s), new System.Random(), 2, tier == 2 ? 5 : 2 + tier);
             Gear.Add(s, it);
-            extra = ", " + Gear.Colored(it);
+            extra = ", " + Gear.Colored(it) + (tier == 2 ? ", a 4-hour hourglass" : ", a 1-hour hourglass");
+            Warps.Give(s, tier == 2 ? 1 : 0);
             if (tier == 2 && s.horses.Count < Stable.Stalls(s) && !s.horses.Exists(x => x.breed == 4)) { Stable.Add(s, 4); extra += ", and a <color=#FFB347>Unicorn</color>!"; }
             return "+" + Num.F(g) + " gold" + extra;
         }

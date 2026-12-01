@@ -12,6 +12,7 @@ namespace Tavern
             var reg = Sim.Reg(S);
             float y = BeginPanel("Quest Board", reg.name + "  ·  parties out " + S.active.Count + " / " + Sim.Parties(S), "quest");
 
+            y = IdleQuestSection(y);
             y = Section(y, "Story", Sim.Reg(S).name);
             y = StoryCard(y);
             y = Section(y + 4, "World boss", "this week, together with every innkeeper");
@@ -146,6 +147,11 @@ namespace Tavern
             cardH["qsum"] = ty - top + 14;
             y = ty + 26;
 
+            if (selKind == 0 && S.questMaster)
+            {
+                if (Btn(L(4, y, LW - 8, 64), "Quest Master repeats this quest: " + (S.repeatDefault ? "ON" : "off"), S.repeatDefault ? sBtnG : sBtnDark)) S.repeatDefault = !S.repeatDefault;
+                y += 76;
+            }
             bool full = S.active.Count >= Sim.Parties(S);
             if (full) y += Txt(20, y, LW - 40, "<color=#FF9A6B>All parties are out. Wait for one to return, or upgrade the Quest Board.</color>", sSmall) + 10;
             float bw = (LW - 18) * 0.4f;
@@ -213,6 +219,7 @@ namespace Tavern
             }
 
             y = DiceSection(y);
+            y = IdleTavernSection(y);
 
             y = Section(y + 6, "Upgrades");
             int bl = S.bar;

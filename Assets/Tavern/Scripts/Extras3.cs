@@ -181,7 +181,8 @@ namespace Tavern
             var it = Gear.Make(s, Goals.TopPower(s), new System.Random(), 2, 3);
             Gear.Add(s, it);
             Rank.Add(s, 200);
-            return "+" + Num.F(g) + " gold, 25 scrap and " + Gear.Colored(it);
+            Warps.Give(s, 1);
+            return "+" + Num.F(g) + " gold, 25 scrap, " + Gear.Colored(it) + " and a 4-hour hourglass";
         }
     }
 

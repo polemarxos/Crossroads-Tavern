@@ -207,7 +207,7 @@ namespace Tavern
 
         public static int Seconds(QuestDef q, Mods m) => Mathf.Max(60, Mathf.RoundToInt(q.seconds * (1f - m.time)));
 
-        public static bool Start(State s, int kind, int index, List<Hero> party)
+        public static bool Start(State s, int kind, int index, List<Hero> party, double startAt = -1)
         {
             if (s.active.Count >= Parties(s) || party.Count == 0 || party.Count > 3) return false;
             if (kind == 3 && (Seasons.Current() == null || s.seasonDay == Today())) return false;
@@ -224,7 +224,7 @@ namespace Tavern
             if (meal > 0) s.meals -= party.Count;
             a.heroes = new int[party.Count];
             for (int i = 0; i < party.Count; i++) { a.heroes[i] = party[i].id; party[i].status = 1; }
-            double now = Clock.Now;
+            double now = startAt > 0 ? startAt : Clock.Now;
             a.start = now; a.end = now + Seconds(q, m);
             a.seed = UnityEngine.Random.Range(1, int.MaxValue);
             a.meal = meal;
@@ -481,6 +481,8 @@ namespace Tavern
                 taps = s.taps,
                 legends = s.legends,
                 migrated = s.migrated,
+                questMaster = s.questMaster, steward = s.steward, stewardOn = s.stewardOn, stewardMask = s.stewardMask, stewardReserve = s.stewardReserve, ledger = s.ledger,
+                warp1 = s.warp1, warp4 = s.warp4, warpsUsed = s.warpsUsed, warpGift = s.warpGift, notify = s.notify, repeatDefault = s.repeatDefault,
                 mentors = s.mentors, beasts = s.beasts, beastPages = s.beastPages, weddings = s.weddings, spars = s.spars, tavernName = s.tavernName, signColor = s.signColor, emblem = s.emblem, diceWins = s.diceWins, diceGames = s.diceGames,
                 st = s.st, rank = s.rank, rankXp = s.rankXp, ach = s.ach, decor = s.decor,
                 events = s.events, bestLevel = s.bestLevel, bestSworn = s.bestSworn, seasonDay = s.seasonDay, playerName = s.playerName,

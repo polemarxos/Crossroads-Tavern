@@ -510,8 +510,14 @@ namespace Tavern
                     float prog = (float)((Clock.Now - a.start) / System.Math.Max(1, a.end - a.start));
                     Icon("clock", R(x + 10, y + 12, 34, 34));
                     Label(R(x + 48, y + 8, w - 56, 26), q.name, new GUIStyle(nameSt) { alignment = TextAnchor.MiddleLeft, normal = { textColor = cMuted } });
-                    Label(R(x + 48, y + 32, w - 56, 26), "<b>" + Num.Time(a.end - Clock.Now) + "</b>", TextStyle(fBold, 21, TextAnchor.MiddleLeft, cGold));
+                    Label(R(x + 48, y + 32, w - 56, 26), "<b>" + Num.Time(a.end - Clock.Now) + "</b>" + (a.repeat ? "  <color=#9BE07A>repeat</color>" : ""), TextStyle(fBold, 21, TextAnchor.MiddleLeft, cGold));
                     Bar(R(x + 12, y + ChipH - 24, w - 24, 14), prog, cGold);
+                    if (a.kind == 0 && S.questMaster && GUI.Button(r, GUIContent.none, GUIStyle.none) && !listDragged)
+                    {
+                        a.repeat = !a.repeat;
+                        Toast(a.repeat ? "The Quest Master will send them again: " + q.name : "This party will come home and stay: " + q.name);
+                        Sfx.I.Play("ui", 0.5f); S.Save();
+                    }
                 }
             }
         }
@@ -664,14 +670,26 @@ namespace Tavern
 
         void WelcomeDialog()
         {
-            float h = 520;
-            DialogBox(h, out float y, "Welcome back!", "coin");
-            float ty = DT(y + 170, "While you were away (" + Num.Time(welcomeSecs) + "), your tavern earned");
-            Label(R(40, ty, VW - 80, 80), Num.F(welcomeGold) + " gold", TextStyle(fBold, 60, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.7f)));
-            ty += 90;
+            var rep = awayRep;
+            if (rep == null) { welcome = false; return; }
+            var lines = new List<string>();
+            if (rep.won + rep.lost > 0) lines.Add("The Quest Master ran <b>" + (rep.won + rep.lost) + "</b> quest" + (rep.won + rep.lost == 1 ? "" : "s") + ": <color=#9BE07A>" + rep.won + " won</color>" + (rep.lost > 0 ? ", <color=#FF8A70>" + rep.lost + " lost</color>" : "") + (rep.items > 0 ? " · " + rep.items + " items" : ""));
+            if (rep.levels > 0) lines.Add("<b>" + rep.levels + "</b> level-up" + (rep.levels == 1 ? "" : "s") + " from resting");
+            int show = Mathf.Min(rep.lines.Count, 7);
+            for (int i = 0; i < show; i++) lines.Add(rep.lines[i]);
+            if (rep.lines.Count > show) lines.Add("<color=#C9B79A>…and " + (rep.lines.Count - show) + " more</color>");
             int back = S.active.FindAll(a => Sim.Done(a)).Count;
-            if (back > 0) DT(ty, back == 1 ? "A party has returned!" : back + " parties have returned!", null, cGreen);
-            if (Btn(R(VW / 2 - 170, y + h - 112, 340, 88), "Wonderful")) { welcome = false; Sfx.I.Play("coins", 0.6f); }
+            if (back > 0) lines.Add("<color=#9BE07A>" + (back == 1 ? "A party is waiting at the door!" : back + " parties are waiting at the door!") + "</color>");
+            var st = TextStyle(fBody, 21, TextAnchor.UpperCenter);
+            float listH = 0;
+            foreach (var l in lines) listH += st.CalcHeight(new GUIContent(l), (VW - 140) * ui) / ui + 8;
+            float h = Mathf.Min(VH - TopInset - 40, 470 + listH);
+            DialogBox(h, out float y, warpShown ? "Time flies!" : "Welcome back!", "coin");
+            float ty = DT(y + 170, "In " + Num.Time(rep.secs) + " your tavern earned");
+            Label(R(40, ty, VW - 80, 80), Num.F(rep.gold) + " gold", TextStyle(fBold, 60, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.7f)));
+            ty += 92;
+            foreach (var l in lines) ty = DT(ty, l, st);
+            if (Btn(R(VW / 2 - 170, y + h - 112, 340, 88), "Wonderful")) { welcome = false; warpShown = false; Sfx.I.Play("coins", 0.6f); }
         }
 
         void EventDialog()
