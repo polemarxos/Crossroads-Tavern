@@ -172,7 +172,7 @@ namespace Tavern
             else if (id == "board") Open(Screen2.Quests);
             else if (id == "smith" || id == "merchant") { Open(Screen2.Gear); gearTab = id == "smith" ? 1 : 2; }
             else if (id == "door") Open(Screen2.Heroes);
-            else if (id == "stable") Open(Screen2.Tavern);
+            else if (id == "stable" || id == "yard") Open(Screen2.Tavern);
             else if (id.StartsWith("room:"))
             {
                 selRoom = int.Parse(id.Substring(5));

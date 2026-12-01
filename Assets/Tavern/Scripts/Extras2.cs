@@ -106,20 +106,24 @@ namespace Tavern
     public static class Personal
     {
         public static readonly int[] Levels = { 8, 16, 24 };
-        static readonly string[] Title = { "The Broken Oath", "The White Stag", "The Lost Grimoire" };
+        static readonly string[] Title = { "The Broken Oath", "The White Stag", "The Lost Grimoire", "The Silent Bell", "The Stolen Crown" };
         static readonly string[][] Step =
         {
             new[] { "The Old Banner", "Duel of the Traitor Knight", "Reforging the Oathblade" },
             new[] { "Tracks in the Snow", "The Poachers' Camp", "Heart of the Wood" },
             new[] { "Whispers in the Library", "The Mad Archivist", "The Grimoire's Guardian" },
+            new[] { "The Bell That Stopped", "The Fallen Abbot", "Dawn over the Abbey" },
+            new[] { "An Old Debt", "The Guildmaster's Vault", "The Crown of Thieves" },
         };
         static readonly string[][] Blurb =
         {
             new[] { "{0}'s family banner was stolen the night their order fell. A pedlar swears he saw it in a bandit hall.", "The knight who betrayed {0}'s order still lives, and he still carries their broken sword.", "Only the dragon-fire forge in the hills can mend an oathblade. {0} has to hold the line while it burns." },
             new[] { "{0} has dreamed of a white stag for years. Last night its tracks appeared outside the tavern.", "Poachers are hunting the white stag. {0} won't let them.", "The stag leads {0} to the oldest tree in the forest, where something waits." },
             new[] { "A grimoire {0} lost as an apprentice has been seen in a ruined library.", "The ruin's keeper, half mad and wholly dangerous, won't give up the book.", "The grimoire is bound to a guardian of living ink. {0} must defeat it to claim the book again." },
+            new[] { "The bell of {0}'s old abbey has not rung in ten years. Tonight, something rings it from inside.", "The abbot who raised {0} has risen again, and he does not remember mercy.", "To bless the abbey once more, {0} must hold the chapel until the sun comes up." },
+            new[] { "Someone from {0}'s past wants an old debt paid, with interest, in blood.", "The thieves' guild that cast {0} out keeps a vault no one has ever opened. Until now.", "The guild's crown passes to whoever takes it. {0} means to take it." },
         };
-        static readonly string[] Item = { "Oathblade", "Starbow", "Grimoire Staff" };
+        static readonly string[] Item = { "Oathblade", "Starbow", "Grimoire Staff", "Abbey Bellhammer", "Crown-Cutter" };
 
         public static string Name(Hero h) => Title[(int)h.cls];
         public static bool Available(Hero h) => h.personal < 3 && h.level >= Levels[h.personal];
@@ -200,7 +204,7 @@ namespace Tavern
 
         public static Texture2D Get(Hero h)
         {
-            long key = (long)h.look * 10 + (int)h.cls;
+            long key = ((long)h.look * 10 + (int)h.cls) * 3 + h.gender;
             if (cache.TryGetValue(key, out var t) && t != null) return t;
             t = Draw(h);
             cache[key] = t;
@@ -256,27 +260,38 @@ namespace Tavern
                     var c = Color.Lerp(cc * 0.75f, cc * 0.3f, d); c.a = 1;
                     px[y * N + x] = c;
                 }
-            int hairStyle = r.Next(4);
-            bool beard = r.NextDouble() < 0.4;
+            bool fem = h.Female;
+            int hairStyle = fem ? (r.NextDouble() < 0.75 ? 1 : 2) : r.Next(4);   // women: long hair or a bun; men: short, long, topknot or bald
+            if (!fem && hairStyle == 1 && r.NextDouble() < 0.5) hairStyle = 0;
+            bool beard = !fem && r.NextDouble() < 0.45;
             // shoulders
             Fill(px, Ellipse(48, 4, 40, 26), cc * 0.95f);
             Fill(px, Ellipse(48, 4, 34, 20), Color.Lerp(cc, Color.white, 0.12f));
             Fill(px, Box(42, 18, 54, 34), skin * 0.9f);
             // hair behind (long styles)
-            if (hairStyle == 1) Fill(px, Ellipse(48, 46, 25, 30), hair * 0.85f);
+            if (hairStyle == 1) Fill(px, fem ? (Shape)((x, y) => Mathf.Max(Ellipse(48, 44, 27, 34)(x, y), 12 - y)) : Ellipse(48, 46, 25, 30), hair * 0.85f);
             // head
-            Fill(px, Ellipse(48, 52, 21, 25), skin);
+            Fill(px, fem ? Ellipse(48, 51, 19.5f, 24) : Ellipse(48, 52, 21, 25), skin);
             Fill(px, Circle(27, 52, 5), skin * 0.95f); Fill(px, Circle(69, 52, 5), skin * 0.95f);
             // hair on top
             if (hairStyle != 3) Fill(px, (x, y) => Mathf.Max(Ellipse(48, 62, 23, 18)(x, y), 66 - y), hair);
+            if (fem && hairStyle == 1) { Fill(px, Ellipse(30, 44, 6, 20), hair); Fill(px, Ellipse(66, 44, 6, 20), hair); }   // locks framing the face
             if (hairStyle == 2) Fill(px, Circle(48, 80, 8), hair);
             // eyes + brows
             Fill(px, Ellipse(40, 54, 3.2f, 3.6f), Color.white); Fill(px, Ellipse(56, 54, 3.2f, 3.6f), Color.white);
             Fill(px, Circle(40.5f, 53.5f, 2f), Pal.H("2A1E14")); Fill(px, Circle(56.5f, 53.5f, 2f), Pal.H("2A1E14"));
-            Fill(px, Box(35, 59, 45, 61), hair * 0.8f); Fill(px, Box(51, 59, 61, 61), hair * 0.8f);
+            if (fem)
+            {
+                // thin arched brows, lashes and lips
+                Fill(px, Tri(new Vector2(35, 59), new Vector2(45, 60.5f), new Vector2(40, 61.5f)), hair * 0.75f);
+                Fill(px, Tri(new Vector2(51, 60.5f), new Vector2(61, 59), new Vector2(56, 61.5f)), hair * 0.75f);
+                Fill(px, Box(36, 57, 44, 57.8f), Pal.H("2A1E14")); Fill(px, Box(52, 57, 60, 57.8f), Pal.H("2A1E14"));
+            }
+            else { Fill(px, Box(35, 59, 45, 61), hair * 0.8f); Fill(px, Box(51, 59, 61, 61), hair * 0.8f); }
             // nose, mouth, cheeks
             Fill(px, Ellipse(48, 47, 2.5f, 4f), skin * 0.85f);
-            Fill(px, Ellipse(48, 39, 6f, 1.6f), Pal.H("8A3A30"));
+            if (fem) { Fill(px, Ellipse(48, 39.2f, 5f, 2.2f), Pal.H("C2475A")); Fill(px, Ellipse(48, 39.8f, 3.4f, 0.8f), Pal.H("E07A88")); }
+            else Fill(px, Ellipse(48, 39, 6f, 1.6f), Pal.H("8A3A30"));
             Fill(px, Circle(36, 45, 3.5f), new Color(1f, 0.5f, 0.45f, 0.25f)); Fill(px, Circle(60, 45, 3.5f), new Color(1f, 0.5f, 0.45f, 0.25f));
             if (beard) Fill(px, (x, y) => Mathf.Max(Ellipse(48, 38, 19, 15)(x, y), y - 44), hair);
             if (beard) Fill(px, Ellipse(48, 39, 6f, 1.6f), Pal.H("8A3A30"));
@@ -292,6 +307,18 @@ namespace Tavern
                     break;
                 case HeroClass.Ranger:
                     Fill(px, (x, y) => { float o = Ellipse(48, 56, 29, 34)(x, y); float i = Ellipse(48, 50, 21, 26)(x, y); return Mathf.Max(o, Mathf.Min(-i, y - 72)); }, cc * 0.8f);
+                    break;
+                case HeroClass.Cleric:
+                    // white hood with a golden sun on the brow
+                    Fill(px, (x, y) => { float o = Ellipse(48, 55, 28, 33)(x, y); float i = Ellipse(48, 50, 20, 25)(x, y); return Mathf.Max(o, Mathf.Min(-i, y - 70)); }, Pal.H("EDE6D6"));
+                    Fill(px, Box(30, 64, 66, 67), Pal.H("D9B35A"));
+                    Fill(px, Circle(48, 70, 4.5f), Pal.H("FFD36B"));
+                    for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4; Fill(px, Circle(48 + Mathf.Cos(a) * 7, 70 + Mathf.Sin(a) * 7, 1.4f), Pal.H("FFD36B")); }
+                    break;
+                case HeroClass.Rogue:
+                    // dark hood and a mask over the lower face
+                    Fill(px, (x, y) => { float o = Ellipse(48, 56, 28, 33)(x, y); float i = Ellipse(48, 52, 20, 24)(x, y); return Mathf.Max(o, Mathf.Min(-i, y - 66)); }, Pal.H("2E2438"));
+                    Fill(px, (x, y) => Mathf.Max(Ellipse(48, 40, 20, 12)(x, y), y - 48), Pal.H("3A2E48"));
                     break;
                 default:
                     Fill(px, Ellipse(48, 68, 30, 5), cc * 0.7f);

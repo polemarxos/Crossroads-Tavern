@@ -1,17 +1,24 @@
+using System;
 using UnityEngine;
 
 namespace Tavern
 {
-    public enum HeroClass { Warrior = 0, Ranger = 1, Mage = 2 }
+    public enum HeroClass { Warrior = 0, Ranger = 1, Mage = 2, Cleric = 3, Rogue = 4 }
 
     public enum Quirk { None = 0, Brave = 1, Lucky = 2, Greedy = 3, Clumsy = 4, Bookish = 5, Hardy = 6 }
 
     public static class ClassInfo
     {
-        public static string Name(HeroClass c) => c == HeroClass.Warrior ? "Warrior" : c == HeroClass.Ranger ? "Ranger" : "Mage";
-        public static string Letter(HeroClass c) => c == HeroClass.Warrior ? "W" : c == HeroClass.Ranger ? "R" : "M";
-        public static Color Col(HeroClass c) => c == HeroClass.Warrior ? Pal.H("C8483A") : c == HeroClass.Ranger ? Pal.H("4E9A3E") : Pal.H("5B5FD6");
-        public static string Hex(HeroClass c) => c == HeroClass.Warrior ? "FF7A6B" : c == HeroClass.Ranger ? "8EE07A" : "A9ACFF";
+        public const int Count = 5;
+        static readonly string[] names = { "Warrior", "Ranger", "Mage", "Cleric", "Rogue" };
+        static readonly string[] hex = { "FF7A6B", "8EE07A", "A9ACFF", "FFE08A", "C9A0FF" };
+        static readonly string[] col = { "C8483A", "4E9A3E", "5B5FD6", "D9B85A", "5E3F80" };
+        public static string Name(HeroClass c) => names[Mathf.Clamp((int)c, 0, Count - 1)];
+        public static string Letter(HeroClass c) => Name(c).Substring(0, 1);
+        public static Color Col(HeroClass c) => Pal.H(col[Mathf.Clamp((int)c, 0, Count - 1)]);
+        public static string Hex(HeroClass c) => hex[Mathf.Clamp((int)c, 0, Count - 1)];
+        /// <summary>What a class is for, shown on recruits and in the hero page.</summary>
+        public static string Role(HeroClass c) => c == HeroClass.Cleric ? "Party death risk -25%, wounds heal 30% faster" : c == HeroClass.Rogue ? "+15% quest gold, +10% extra loot" : "";
     }
 
     public static class QuirkInfo
@@ -95,13 +102,13 @@ namespace Tavern
                       "{0} came back with a rat the size of a dog under one arm.", "The rats won. {0} is still twitching at small noises."),
                     Q("f2", "Wolf Trouble", "Wolves have been howling near the farms.", 600, 35, 110, 45, HeroClass.Ranger,
                       "{0} tracked the pack to its den and chased it over the hills.", "The wolves circled all night. {0} barely made it back."),
-                    Q("f3", "The Bandit Toll", "Bandits demand coin on the east road.", 1200, 65, 260, 90, HeroClass.Warrior,
+                    Q("f3", "The Bandit Toll", "Bandits demand coin on the east road.", 1200, 65, 260, 90, HeroClass.Rogue,
                       "{0} paid the toll in steel. The east road is open again.", "The bandits took their purses and their boots."),
                     Q("f4", "The Lost Merchant", "A merchant's cart never reached town.", 1800, 100, 520, 150, HeroClass.Ranger,
                       "{0} found the merchant up a tree, very grateful and very rich.", "The trail went cold in the rain."),
                     Q("f5", "Goblin Warren", "Goblins dug a warren under the hill.", 3600, 160, 1200, 300, HeroClass.Warrior,
                       "{0} collapsed the warren and walked out with the goblin king's crown.", "Goblin traps everywhere. {0} lost an eyebrow, and the fight."),
-                    Q("f6", "The Haunted Mill", "Lights in the old mill at midnight.", 5400, 250, 2600, 520, HeroClass.Mage,
+                    Q("f6", "The Haunted Mill", "Lights in the old mill at midnight.", 5400, 250, 2600, 520, HeroClass.Cleric,
                       "{0} spoke the old words and the miller's ghost finally rested.", "The mill wheel turned by itself. Nobody stayed to watch."),
                     Q("f7", "Troll Bridge", "A troll sits under the stone bridge.", 7200, 360, 5200, 800, HeroClass.Warrior,
                       "{0} won the riddle contest, then the fistfight.", "The troll was bigger than the stories said."),
@@ -125,13 +132,13 @@ namespace Tavern
                       "{0} brought back a white wolf pelt for the hearth.", "The wolves were invisible in the snow."),
                     Q("m3", "Dwarven Toll Gate", "The dwarves want a gift before they open the gate.", 1200, 220, 1500, 250, HeroClass.Mage,
                       "{0} out-drank the gatekeeper. The gate swung open.", "The dwarves laughed them back down the mountain."),
-                    Q("m4", "The Avalanche Shrine", "Someone keeps ringing the shrine bell.", 1800, 340, 3100, 420, HeroClass.Mage,
+                    Q("m4", "The Avalanche Shrine", "Someone keeps ringing the shrine bell.", 1800, 340, 3100, 420, HeroClass.Cleric,
                       "{0} silenced the bell before the mountain answered.", "The mountain answered."),
                     Q("m5", "Yeti Cave", "Huge footprints lead into a cave.", 3600, 540, 7000, 800, HeroClass.Warrior,
                       "{0} and the yeti are, somehow, friends now.", "The yeti did not want friends."),
                     Q("m6", "Frost Giant's Toll", "A giant blocks the high road.", 5400, 800, 15000, 1350, HeroClass.Warrior,
                       "{0} toppled the giant like an old pine.", "The giant flicked them off the ledge."),
-                    Q("m7", "The Lost Mine", "A dwarven mine went silent.", 7200, 1150, 30000, 2100, HeroClass.Ranger,
+                    Q("m7", "The Lost Mine", "A dwarven mine went silent.", 7200, 1150, 30000, 2100, HeroClass.Rogue,
                       "{0} found the miners, and a vein of gold they let us keep.", "Something in the dark sent them running."),
                     Q("m8", "Storm Harpies", "Harpies ride the blizzard.", 10800, 1600, 62000, 3300, HeroClass.Ranger,
                       "{0} shot the harpy queen out of the storm.", "The storm swallowed every arrow."),
@@ -151,13 +158,13 @@ namespace Tavern
                       "{0} stomped the last scorpion and only got stung twice.", "The scorpions had friends. Many friends."),
                     Q("d2", "Lost in the Dunes", "A water carrier never came back.", 600, 400, 4000, 230, HeroClass.Ranger,
                       "{0} read the stars and led everyone back to the oasis.", "Every dune looked the same."),
-                    Q("d3", "The Sand Bandits", "Riders on fast camels raid the wells.", 1200, 720, 9000, 420, HeroClass.Ranger,
+                    Q("d3", "The Sand Bandits", "Riders on fast camels raid the wells.", 1200, 720, 9000, 420, HeroClass.Rogue,
                       "{0} shot the bandit chief's turban clean off his head.", "The bandits vanished into a sandstorm with our gold."),
                     Q("d4", "Mirage Djinn", "A djinn is granting very bad wishes.", 1800, 1100, 19000, 700, HeroClass.Mage,
                       "{0} wished the djinn back into its lamp.", "{0} wished for water. It rained sand for an hour."),
                     Q("d5", "The Sandworm", "The ground shakes near the old road.", 3600, 1700, 42000, 1250, HeroClass.Warrior,
                       "{0} rode the sandworm until it gave up.", "The sandworm swallowed the road, and nearly them."),
-                    Q("d6", "Tomb of the Sun King", "A royal tomb opened in the storm.", 5400, 2600, 90000, 2100, HeroClass.Mage,
+                    Q("d6", "Tomb of the Sun King", "A royal tomb opened in the storm.", 5400, 2600, 90000, 2100, HeroClass.Cleric,
                       "{0} solved the sun puzzle and the treasure door opened.", "The mummies did not like visitors."),
                     Q("d7", "Glass Canyon Harpies", "Harpies nest in the glass canyon.", 7200, 3800, 180000, 3200, HeroClass.Ranger,
                       "{0} brought down the harpies one arrow at a time.", "The glass walls blinded them."),
@@ -175,7 +182,7 @@ namespace Tavern
                 ground = Pal.H("4E5A4A"), grass = Pal.H("5C6B55"), sky = Pal.H("141A2E"), skyLow = Pal.H("6E5A8A"), roof = Pal.H("3E3550"),
                 quests = new[]
                 {
-                    Q("h1", "Restless Graves", "The dead in the churchyard are getting up.", 300, 650, 8000, 200, HeroClass.Warrior,
+                    Q("h1", "Restless Graves", "The dead in the churchyard are getting up.", 300, 650, 8000, 200, HeroClass.Cleric,
                       "{0} tucked every skeleton back into bed.", "There were more graves than they counted."),
                     Q("h2", "Will-o'-the-Wisps", "Lights lure travellers into the bog.", 600, 1300, 20000, 420, HeroClass.Mage,
                       "{0} caught a wisp in a jar. It's our new lantern.", "They followed the lights. Wet boots for days."),
@@ -187,7 +194,7 @@ namespace Tavern
                       "{0} sealed the ghoul tunnels with holy water and rocks.", "The tunnels went on forever."),
                     Q("h6", "The Headless Rider", "A rider without a head gallops at midnight.", 5400, 8200, 450000, 3700, HeroClass.Ranger,
                       "{0} found the head. The rider was very grateful.", "Hooves in the fog, then nothing."),
-                    Q("h7", "Vampire Count", "A count throws parties nobody leaves.", 7200, 12000, 950000, 5600, HeroClass.Mage,
+                    Q("h7", "Vampire Count", "A count throws parties nobody leaves.", 7200, 12000, 950000, 5600, HeroClass.Rogue,
                       "{0} opened the curtains at dawn. Party over.", "They stayed for the party. Bitten, not killed."),
                     Q("h8", "The Bone Colossus", "A giant made of a thousand skeletons.", 10800, 17500, 2000000, 8500, HeroClass.Warrior,
                       "{0} pulled out the one bone holding it together.", "The colossus stepped on the plan."),
@@ -207,12 +214,17 @@ namespace Tavern
 
     public static class Names
     {
-        public static readonly string[] First =
+        public static readonly string[] Male =
         {
-            "Bram", "Elda", "Torvin", "Mira", "Gareth", "Sable", "Hob", "Iris", "Corin", "Wren", "Duncan", "Ysolde",
-            "Fennick", "Rowena", "Osric", "Talia", "Brannoc", "Kestrel", "Aldous", "Nessa", "Pip", "Thane", "Liora", "Garrick",
-            "Moira", "Tobin", "Seren", "Ulric", "Vesna", "Hal", "Odette", "Rurik", "Saffi", "Edmund", "Bryn", "Calla",
+            "Bram", "Torvin", "Gareth", "Hob", "Corin", "Duncan", "Fennick", "Osric", "Brannoc", "Aldous", "Pip", "Thane",
+            "Garrick", "Tobin", "Ulric", "Hal", "Rurik", "Edmund", "Bryn", "Cedric", "Alaric", "Roderick", "Jory", "Mattias",
         };
+        public static readonly string[] Female =
+        {
+            "Elda", "Mira", "Sable", "Iris", "Wren", "Ysolde", "Rowena", "Talia", "Kestrel", "Nessa", "Liora", "Moira",
+            "Seren", "Vesna", "Odette", "Saffi", "Calla", "Brienne", "Maren", "Elowen", "Isolde", "Rhoswen", "Tamsin", "Greta",
+        };
+        public static bool IsFemale(string first) => Array.IndexOf(Female, first) >= 0;
 
         public static string Epithet(Quirk q, HeroClass c, int seed)
         {

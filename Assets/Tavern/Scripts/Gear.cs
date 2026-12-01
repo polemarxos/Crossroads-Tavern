@@ -35,10 +35,10 @@ namespace Tavern
 
     public static class Gear
     {
-        public static readonly string[] RarityName = { "Common", "Uncommon", "Rare", "Epic", "Legendary" };
-        public static readonly string[] RarityHex = { "D8D8D8", "8CE07A", "6FB7FF", "C58CFF", "FFB347" };
-        static readonly float[] RarityMul = { 1f, 1.2f, 1.45f, 1.75f, 2.2f };
-        static readonly int[] AffixCount = { 0, 1, 1, 2, 3 };
+        public static readonly string[] RarityName = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" };
+        public static readonly string[] RarityHex = { "D8D8D8", "8CE07A", "6FB7FF", "C58CFF", "FFB347", "FF4D6D" };
+        static readonly float[] RarityMul = { 1f, 1.2f, 1.45f, 1.75f, 2.2f, 2.9f };
+        static readonly int[] AffixCount = { 0, 1, 1, 2, 3, 4 };
         public static readonly string[] SlotName = { "Weapon", "Armor", "Trinket" };
 
         static readonly string[][] Weapons =
@@ -46,6 +46,8 @@ namespace Tavern
             new[] { "Rusty Sword", "Iron Axe", "Steel Longsword", "Knight's Mace", "Runed Greatsword", "Dragonbone Blade", "Sunforged Claymore", "Worldsplitter" },
             new[] { "Hunting Bow", "Yew Longbow", "Elven Bow", "Thornshot Bow", "Windstring Bow", "Starfall Bow", "Phoenix Recurve", "Moonpiercer" },
             new[] { "Oak Wand", "Ember Staff", "Crystal Rod", "Moonsilver Staff", "Staff of Tides", "Archmage's Focus", "Voidglass Scepter", "Staff of Eternity" },
+            new[] { "Wooden Mace", "Iron Flail", "Blessed Hammer", "Sun Mace", "Relic Hammer", "Saint's Morningstar", "Dawnbringer", "Hammer of the Heavens" },
+            new[] { "Rusty Dagger", "Twin Knives", "Stiletto", "Shadow Dirk", "Venom Fang", "Nightblade", "Whisperfang", "Kingslayer" },
         };
         static readonly string[] Armors = { "Padded Vest", "Leather Armor", "Chain Mail", "Scale Armor", "Plate Armor", "Mithril Hauberk", "Dragonscale Mail", "Celestial Plate" };
         static readonly string[] Trinkets = { "Lucky Coin", "Bone Charm", "Silver Ring", "Amulet of Dawn", "Phoenix Feather", "Star Sapphire", "Crown Shard", "Heart of the Mountain" };
@@ -85,7 +87,7 @@ namespace Tavern
             double sr = r.NextDouble();
             it.slot = sr < 0.42 ? 0 : sr < 0.77 ? 1 : 2;
             it.rarity = forceRarity >= 0 ? forceRarity : RollRarity(r, rarityBoost);
-            if (it.S == Slot.Weapon) it.cls = preferClass >= 0 && r.NextDouble() < 0.6 ? preferClass : r.Next(3);
+            if (it.S == Slot.Weapon) it.cls = preferClass >= 0 && r.NextDouble() < 0.6 ? preferClass : r.Next(ClassInfo.Count);
             float slotMul = it.S == Slot.Weapon ? 1f : it.S == Slot.Armor ? 0.8f : 0.5f;
             it.power = Mathf.Max(2, Mathf.RoundToInt((float)(questPower * (0.035 + r.NextDouble() * 0.04)) * RarityMul[it.rarity] * slotMul));
             Roll(it, r);

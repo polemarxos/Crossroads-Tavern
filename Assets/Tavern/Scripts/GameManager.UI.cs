@@ -184,7 +184,7 @@ namespace Tavern
             }
         }
 
-        static string ClassIcon(HeroClass c) => c == HeroClass.Warrior ? "warrior" : c == HeroClass.Ranger ? "ranger" : "mage";
+        static string ClassIcon(HeroClass c) => c == HeroClass.Warrior ? "warrior" : c == HeroClass.Ranger ? "ranger" : c == HeroClass.Cleric ? "cleric" : c == HeroClass.Rogue ? "rogue" : "mage";
 
         void Badge(Rect r, HeroClass c, bool alert = false)
         {
@@ -378,6 +378,7 @@ namespace Tavern
             if (WorldTag(view.BoardPoint, ret ? "<b>Party back!</b>" : "<b>Quest board</b>", "quest", ret)) Open(Screen2.Quests);
             if (S.candidates.Count > 0 && Sim.FreeRoom(S) >= 0)
                 if (WorldTag(view.DoorPoint, "<b>" + S.candidates.Count + " at the door</b>", "hero", true)) Open(Screen2.Heroes);
+            if (S.yard > 0 && WorldTag(view.YardPoint, "<b>Training Yard</b> · Lv " + S.yard, "dummy", false)) Open(Screen2.Tavern);
             if (WorldTag(view.StablePoint, S.stable > 0 ? "<b>Stable</b> · " + S.horses.Count + " horses" : "<b>Build a stable</b>", "star", false)) Open(Screen2.Tavern);
             if (S.smith > 0) if (WorldTag(view.SmithPoint, "<b>Blacksmith</b> · Lv " + S.smith, "scrap", false)) { Open(Screen2.Gear); gearTab = 1; }
             if (Sim.MerchantHere(S)) if (WorldTag(view.MerchantPoint, "<b>Merchant</b>  " + Num.Time(S.merchantUntil - Clock.Now), "chest", true)) { Open(Screen2.Gear); gearTab = 2; }

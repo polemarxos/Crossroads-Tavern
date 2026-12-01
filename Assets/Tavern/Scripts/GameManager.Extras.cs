@@ -185,6 +185,8 @@ namespace Tavern
         {
             if (h == null) return;
             GUI.DrawTexture(r, Portraits.Get(h), ScaleMode.ScaleToFit, true);
+            float s = r.width * 0.42f;
+            Icon(ClassIcon(h.cls), new Rect(r.xMax - s * 0.8f, r.yMax - s * 0.8f, s, s));
         }
 
         // ------------------------------------------------------------------ mentors
@@ -262,5 +264,140 @@ namespace Tavern
                 if (Btn(L(4 + i * (cw + 10), y, cw, 56), Sign.Emblem[i], i == S.emblem ? sBtn : sBtnDark)) { S.emblem = i; S.Save(); view.RefreshSign(); Sfx.I.Play("ui", 0.4f); }
             return y + 68;
         }
-    }
+    
+        // ------------------------------------------------------------------ training yard
+        float YardSection(float y)
+        {
+            y = Section(y + 6, "Training Yard", S.yard > 0 ? "heroes rest " + Mathf.RoundToInt((Yard.RestMul(S) - 1) * 100) + "% faster · recruits +" + Yard.RecruitBonus(S) + " levels" : "train your heroes");
+            y = UpgradeCard("yard", y, "dummy", S.yard <= 0 ? "Build the Training Yard" : "Training Yard  ·  Lv " + S.yard + "/" + Yard.MaxLevel,
+                S.yard <= 0 ? "Dummies, targets and a sparring ring. Heroes at home gain XP faster, recruits arrive stronger, and heroes can spar (hero page)."
+                            : "+25% rest XP and +2 recruit levels per level. Sparring gives more XP.",
+                S.yard < Yard.MaxLevel ? "Rest XP ×" + (1 + 0.25f * (S.yard + 1)).ToString("0.00") : null,
+                Yard.Cost(S), S.yard >= Yard.MaxLevel, () => Yard.Build(S), S.yard <= 0 ? "The training yard is open!" : null);
+            return y;
+        }
+
+        float SparRow(float y, Hero h)
+        {
+            if (S.yard <= 0) return y;
+            bool maxed = h.level >= Sim.MaxLevel(S);
+            bool can = Yard.CanSpar(S, h) && S.gold >= Yard.SparCost(S);
+            string state = maxed ? "Max level for this region." : !h.Home ? h.first + " isn't home." : Clock.Now < h.sparAt ? "Resting after sparring: " + Num.Time(h.sparAt - Clock.Now) : "+" + Num.F(Yard.SparXp(S, h)) + " XP · once an hour";
+            Card("spar", y, "dummy", "Spar in the yard", new[] { state }, 196, out float ch);
+            if (PriceBtn(RightBtn(y, ch, 186, 66), Yard.SparCost(S), can))
+            {
+                int up = Yard.Spar(S, h);
+                if (up >= 0) { Toast(up > 0 ? h.first + " sparred hard and reached level " + h.level + "!" : h.first + " sparred: +" + Yard.SparXp(S, h) + " XP"); Sfx.I.Play("hammer", 0.5f, 1.2f); S.Save(); }
+            }
+            return y + ch + 10;
+        }
+
+        // ------------------------------------------------------------------ caravans
+        Hero EscortFor()
+        {
+            Hero best = null;
+            foreach (var h in S.heroes) if (h.Home && (best == null || h.level < best.level)) best = h;
+            return best;
+        }
+
+        float CaravanSection(float y)
+        {
+            y = Section(y + 6, "Trade Caravans", S.wagons > 0 ? S.caravans.Count + "/" + S.wagons + " wagons on the road" : "trade with far markets");
+            y = UpgradeCard("wagons", y, "wagon", S.wagons <= 0 ? "Build a Caravan Yard" : "Caravan Yard  ·  " + S.wagons + "/" + Caravans.MaxLevel + " wagons",
+                S.wagons <= 0 ? "Load a wagon with gold and goods and send it to a far market. It comes back with more gold, scrap and sometimes rare wares. Beware of bandits."
+                              : "One more wagon per level: run several routes at once.",
+                S.wagons < Caravans.MaxLevel ? (S.wagons == 0 ? "1 wagon" : (S.wagons + 1) + " wagons") : null,
+                Caravans.Cost(S), S.wagons >= Caravans.MaxLevel, () => Caravans.Build(S), S.wagons <= 0 ? "The first wagon is ready!" : null);
+            if (S.wagons <= 0) return y;
+            foreach (var c in S.caravans)
+            {
+                float p = (float)((Clock.Now - c.start) / System.Math.Max(1, c.end - c.start));
+                var esc = c.escort != 0 ? S.HeroById(c.escort) : null;
+                Card("car" + c.seed, y, "wagon", "On the road to the " + Caravans.Route[c.route].ToLower(), new[]
+                {
+                    "Back in " + Num.Time(c.end - Clock.Now) + (esc != null ? " · guarded by <b>" + esc.first + "</b>" : " · no guard"),
+                    BAR,
+                }, 10, out float ch);
+                Bar(L(84, Slot("car" + c.seed, 0), LW - 120, 14), p, cGold);
+                y += ch + 8;
+            }
+            var guard = EscortFor();
+            for (int r = 0; r < Caravans.Route.Length; r++)
+            {
+                if (S.caravans.Exists(c => c.route == r)) continue;
+                double inv = Caravans.Invest(S, r);
+                bool can = Caravans.Free(S) && S.gold >= inv;
+                Card("route" + r, y, "wagon", Caravans.Route[r], new[]
+                {
+                    Caravans.Goods[r] + " · " + Num.Dur((int)Caravans.Seconds(r)),
+                    "Invest <color=#FFD36B>" + Num.F(inv) + "</color> → about <color=#9BE07A>" + Num.F(Caravans.Return(S, r)) + "</color> · bandits " + Mathf.RoundToInt(Caravans.RiskOf(S, r, false) * 100) + "% (" + Mathf.RoundToInt(Caravans.RiskOf(S, r, true) * 100) + "% guarded)",
+                    Gap(64),
+                }, 10, out float ch);
+                float gy = Slot("route" + r, 0);
+                float bw = (LW - 120 - 10) / 2;
+                if (Btn(L(84, gy, bw, 58), "Send", can ? sBtn : sBtnOff) && can) { if (Caravans.Send(S, r, null)) { Toast("The wagon rolls out to the " + Caravans.Route[r].ToLower() + "."); view.SendWagon(); Sfx.I.Play("door", 0.6f); S.Save(); } }
+                bool cg = can && guard != null;
+                if (Btn(L(94 + bw, gy, bw, 58), guard != null ? "Send + " + guard.first + " guards" : "No guard home", cg ? sBtnG : sBtnOff) && cg)
+                    if (Caravans.Send(S, r, guard)) { Toast(guard.first + " guards the wagon to the " + Caravans.Route[r].ToLower() + "."); view.SendWagon(); Sfx.I.Play("door", 0.6f); S.Save(); }
+                y += ch + 8;
+            }
+            if (!Caravans.Free(S)) y += Txt(10, y, LW - 20, "<color=#C9B79A>All wagons are on the road.</color>", sSmall) + 8;
+            return y;
+        }
+
+        // ------------------------------------------------------------------ bestiary
+        float BestiaryTab(float y)
+        {
+            int seen = 0, studied = 0, mastered = 0, total = 0;
+            for (int r = 0; r < Regions.All.Length; r++) { seen += Bestiary.Count(S, r, 1); studied += Bestiary.Count(S, r, Bestiary.Studied); mastered += Bestiary.Count(S, r, Bestiary.Mastered); total += Regions.All[r].quests.Length; }
+            Card("beast_sum", y, "beast", "Bestiary  ·  " + seen + "/" + total, new[]
+            {
+                "Beat a quest to record what you fought. <b>Studied</b> (" + Bestiary.Studied + " wins): +0.5% quest gold each. <b>Mastered</b> (" + Bestiary.Mastered + " wins): +10% power against it. A full page: +3% power on every quest.",
+                "Studied " + studied + " · mastered " + mastered + " · gold +" + Mathf.RoundToInt(Bestiary.Gold(S) * 1000) / 10f + "%",
+            }, 10, out float h);
+            y += h + 10;
+            for (int r = 0; r < Regions.All.Length; r++)
+            {
+                var reg = Regions.All[r];
+                int n = Bestiary.Count(S, r, 1);
+                y = Section(y + 4, reg.name, n + "/10" + (Bestiary.PageDone(S, r) ? " · page complete" : ""));
+                if (Bestiary.PageDone(S, r) && !Bestiary.PageClaimed(S, r))
+                {
+                    if (Btn(L(4, y, LW - 8, 66), "Claim the page reward", sBtnG)) { string got = Bestiary.ClaimPage(S, r); if (got != null) { Toast("Bestiary page: " + got); Sfx.I.Play("chest", 0.7f); S.Save(); } }
+                    y += 76;
+                }
+                foreach (var q in reg.quests)
+                {
+                    int k = Bestiary.Kills(S, q.id);
+                    string tier = Bestiary.Tier(k);
+                    string col = k >= Bestiary.Mastered ? "#FFB347" : k >= Bestiary.Studied ? "#9BE07A" : k > 0 ? "#F5E9D3" : "#7A6E62";
+                    string line = k > 0 ? "<color=" + col + "><b>" + q.name + "</b></color>  <color=#C9B79A>" + tier + " · " + k + " won</color>" : "<color=#7A6E62>???  ·  not met yet</color>";
+                    y += Txt(14, y, LW - 28, line, sSmall) + 2;
+                    if (k > 0) y += Txt(30, y, LW - 44, "<i>" + q.blurb + "</i>", sTiny) + 6; else y += 4;
+                }
+            }
+            return y;
+        }
+
+        // ------------------------------------------------------------------ weddings
+        float WeddingRow(float y, Hero h, Bond b, Hero other)
+        {
+            if (!Weddings.CanWed(S, b)) return y;
+            double c = Weddings.Cost(S);
+            bool can = h.Home && other.Home && S.gold >= c;
+            Card("wed" + other.id, y, "rings", "A wedding for " + h.first + " & " + other.first + "?", new[]
+            {
+                "They're inseparable. Throw them a wedding: married heroes give +15% party power and -30% death risk when they quest together, and the feast doubles income for an hour.",
+                !h.Home || !other.Home ? "<color=#FF9A6B>Both must be at home.</color>" : null,
+            }, 196, out float ch);
+            if (PriceBtn(RightBtn(y, ch, 186, 66), c, can) && Weddings.Wed(S, b))
+            {
+                Toast("Wedding bells! " + h.first + " & " + other.first + " are married. Income ×2 for an hour!");
+                Sfx.I.Play("bell", 0.8f); Sfx.I.Play("win", 0.5f);
+                view.Celebrate();
+                S.Save();
+            }
+            return y + ch + 10;
+        }
+}
 }

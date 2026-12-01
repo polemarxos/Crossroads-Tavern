@@ -72,16 +72,40 @@ namespace Tavern
                     // quiver
                     Kit.Cone(mb, Kit.TRS(new Vector3(0.12f, 0.55f, 0.2f), Quaternion.Euler(0, 0, -20), Vector3.one), 6, 0.07f, 0.07f, 0.45f, Pal.H("6B4423"), 0.05f, 8);
                     break;
+                case HeroClass.Cleric:
+                    Base(mb, Pal.H("EDE6D6"), Pal.H("EDE6D6"), skin, hair, Pal.H("D9B35A"), true, h.look);
+                    // golden tabard with a sun, a white hood, a mace and a holy symbol
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0, 0.42f, -0.2f)), new Vector3(0.26f, 0.5f, 0.03f), cc);
+                    Kit.Ico(mb, Kit.TRS(new Vector3(0, 0.55f, -0.23f), Quaternion.identity, new Vector3(0.07f, 0.07f, 0.02f)), 1, Pal.H("FFF3C0"), 0f, 0.02f, 30);
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.9f, 0.04f)), 7, 0.27f, 0.12f, 0.3f, Pal.H("F5EFE0"), 0.04f, 31);
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.36f, 0.5f, -0.06f), Quaternion.Euler(-15, 0, 0), Vector3.one), new Vector3(0.05f, 0.6f, 0.05f), Pal.H("7A5232"));
+                    Kit.Ico(mb, Kit.TRS(new Vector3(0.36f, 0.82f, -0.14f), Quaternion.identity, Vector3.one * 0.11f), 0, Pal.H("D9B35A"), 0.03f, 0.03f, 32);
+                    Kit.Cone(mb, Kit.TRS(new Vector3(-0.32f, 0.45f, -0.08f), Quaternion.Euler(90, 0, 0), Vector3.one), 8, 0.1f, 0.1f, 0.03f, Pal.H("FFD36B"), 0.02f, 33);
+                    break;
+                case HeroClass.Rogue:
+                    Base(mb, Pal.H("2E2A30"), cc, skin, hair, Pal.H("3A2A1E"), false, h.look);
+                    // dark hood and cloak, a mask, two daggers
+                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.95f, 0.03f)), 7, 0.26f, 0.0f, 0.4f, Pal.H("2E2438"), 0.05f, 34);
+                    Kit.Box(mb, Kit.TRS(new Vector3(0, 0.52f, 0.18f), Quaternion.Euler(8, 0, 0), Vector3.one), new Vector3(0.46f, 0.66f, 0.04f), Pal.H("2E2438"));
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0, 0.92f, -0.2f)), new Vector3(0.3f, 0.09f, 0.04f), Pal.H("1E1A24"));
+                    Kit.Box(mb, Kit.TRS(new Vector3(0.34f, 0.42f, -0.08f), Quaternion.Euler(-30, 0, 0), Vector3.one), new Vector3(0.04f, 0.34f, 0.02f), Pal.H("D8DDE3"));
+                    Kit.Box(mb, Kit.TRS(new Vector3(-0.34f, 0.42f, -0.08f), Quaternion.Euler(-30, 0, 0), Vector3.one), new Vector3(0.04f, 0.34f, 0.02f), Pal.H("D8DDE3"));
+                    Kit.Box(mb, Matrix4x4.Translate(new Vector3(0.12f, 0.5f, -0.2f)), new Vector3(0.12f, 0.1f, 0.06f), Pal.H("8A5A33"));   // coin pouch
+                    break;
                 default:
                     Base(mb, Pal.H("3A3550"), cc, skin, hair, Pal.H("D9B35A"), true, h.look);
-                    // beard, tall hat, staff with a glowing crystal
-                    Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.72f, -0.1f)), 6, 0.04f, 0.16f, 0.22f, Hair[5], 0.05f, 9);
+                    // beard (men), tall hat, staff with a glowing crystal
+                    if (!h.Female) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.72f, -0.1f)), 6, 0.04f, 0.16f, 0.22f, Hair[5], 0.05f, 9);
                     Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.08f, 0)), 8, 0.36f, 0.34f, 0.04f, cc * 0.8f, 0.05f, 10);
                     Kit.Cone(mb, Kit.TRS(new Vector3(0, 1.1f, 0), Quaternion.Euler(0, 0, 6), Vector3.one), 7, 0.2f, 0.0f, 0.55f, cc * 0.8f, 0.05f, 11);
                     Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0.38f, 0f, -0.05f)), 5, 0.03f, 0.03f, 1.35f, Pal.H("7A5232"), 0.05f, 12);
                     Kit.Ico(mb, Kit.TRS(new Vector3(0.38f, 1.42f, -0.05f), Quaternion.identity, Vector3.one * 0.09f), 0, Pal.H("7FE3FF"), 0f, 0f, 13);
                     break;
             }
+            // long hair down the back for women (not under a hood)
+            if (h.Female && h.cls != HeroClass.Ranger && h.cls != HeroClass.Rogue && h.cls != HeroClass.Cleric)
+                Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.62f, 0.1f)), 7, 0.17f, 0.21f, 0.42f, hair, 0.06f, 40);
+            else if (h.Female) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.7f, -0.02f)), 6, 0.2f, 0.22f, 0.16f, hair, 0.06f, 41);
             if (pet >= 0) Pet(mb, pet, new Vector3(0.55f, 0, -0.25f));
             if (wounded)
             {

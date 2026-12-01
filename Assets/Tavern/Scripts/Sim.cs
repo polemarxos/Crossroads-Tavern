@@ -115,18 +115,20 @@ namespace Tavern
         public static Hero NewHero(State s, int tierIdx, System.Random r)
         {
             var tier = RoomTier.All[Mathf.Clamp(tierIdx, 0, RoomTier.All.Length - 1)];
-            int lvlBonus = s.region * 12;
+            int lvlBonus = s.region * 12 + Yard.RecruitBonus(s);
             var h = new Hero
             {
                 id = s.nextId++,
-                cls = (HeroClass)r.Next(3),
+                cls = (HeroClass)r.Next(ClassInfo.Count),
+                gender = r.NextDouble() < 0.5 ? 2 : 1,
                 quirk = r.NextDouble() < 0.55 ? (Quirk)(1 + r.Next(6)) : Quirk.None,
                 level = Mathf.Min(MaxLevel(s), r.Next(tier.minLvl, tier.maxLvl + 1) + lvlBonus),
                 look = r.Next(1, 100000),
             };
             for (int tries = 0; tries < 16; tries++)
             {
-                h.first = Names.First[r.Next(Names.First.Length)];
+                var pool = h.gender == 2 ? Names.Female : Names.Male;
+                h.first = pool[r.Next(pool.Length)];
                 bool dup = false;
                 foreach (var o in s.heroes) if (o.first == h.first) dup = true;
                 foreach (var o in s.candidates) if (o.first == h.first) dup = true;
@@ -168,7 +170,7 @@ namespace Tavern
                 float own = m.heroPower.TryGetValue(h.id, out var o) ? o : 0f;
                 p += BasePower(s, h) * (1 + own) * (h.cls == q.favored ? 1.25 : 1.0);
             }
-            return p * (1 + m.partyPower) * (1 + MealBuff[meal]) * (1 + 0.02 * s.rep);
+            return p * (1 + m.partyPower + Bestiary.Power(s, q)) * (1 + MealBuff[meal]) * (1 + 0.02 * s.rep);
         }
 
         public static double Chance(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
@@ -256,10 +258,10 @@ namespace Tavern
         static void Drop(State s, QuestDef q, List<Hero> party, System.Random r, int boost, QuestResult res, List<Item> into = null, int force = -1)
         {
             int cls = (int)party[r.Next(party.Count)].cls;
-            var it = Gear.Make(s, q.power, r, boost, Math.Min(4, force), cls);
+            var it = Gear.Make(s, q.power, r, boost, Math.Min(5, force), cls);
             res.items.Add(it);
             s.st.itemsFound++;
-            if (it.rarity == 2) s.st.rares++; else if (it.rarity == 3) s.st.epics++; else if (it.rarity == 4) s.st.legendaries++;
+            if (it.rarity == 2) s.st.rares++; else if (it.rarity == 3) s.st.epics++; else if (it.rarity == 4) s.st.legendaries++; else if (it.rarity == 5) s.st.mythics++;
             if (into != null) { into.Add(it); return; }
             if (!Gear.Add(s, it)) res.lines.Add("Stash full: " + it.name + " was salvaged for scrap");
         }
@@ -345,11 +347,14 @@ namespace Tavern
                 Drop(s, q, res.party, r, boost, res, null, q.forceRarity >= 0 ? q.forceRarity + (r.NextDouble() < 0.25 ? 1 : 0) : -1);
                 if (r.NextDouble() < 0.25 + m.loot + MealLoot[a.meal]) Drop(s, q, res.party, r, boost, res);
                 if (q.boss) Drop(s, q, res.party, r, boost + 1, res, null, Math.Max(2, Gear.RollRarity(r, boost)));
+                // Mythic: a small chance from region bosses, better in later regions
+                if (q.boss && a.kind == 0 && r.NextDouble() < 0.04 + 0.04 * s.region) Drop(s, q, res.party, r, boost, res, null, 5);
                 if (a.kind == 0 && q.boss && s.wins[a.quest] == 1) { res.firstBossWin = true; s.legendWins++; }
                 foreach (var h in res.party) h.status = 0;
                 res.legends = Legends.Check(s);
                 s.st.questsWon++;
                 if (a.kind == 1) s.st.bounties++;
+                if (a.kind <= 1 || a.kind == 4) { var bn = Bestiary.Record(s, q); if (bn != null) res.lines.Add("<color=#E8C46A>" + bn + "</color>"); }
                 if (a.kind == 6) { var ph = s.HeroById(a.quest); if (ph != null) res.lines.InsertRange(0, Personal.Advance(s, ph, r)); }
                 if (a.kind == 3)
                 {
@@ -387,7 +392,18 @@ namespace Tavern
         public static readonly List<Hero> RestLevelUps = new List<Hero>();
         public static readonly List<string> News = new List<string>();
 
-        public static float RestRate(State s, Hero h) => h.room >= 0 && s.rooms[h.room] >= 0 ? RoomTier.All[s.rooms[h.room]].restXp * (1 + s.region) * (1f + Decor.Sum(s, d => d.rest)) : 0f;
+        public static float RestRate(State s, Hero h) => h.room >= 0 && s.rooms[h.room] >= 0 ? RoomTier.All[s.rooms[h.room]].restXp * (1 + s.region) * (1f + Decor.Sum(s, d => d.rest)) * Yard.RestMul(s) : 0f;
+
+        /// <summary>Adds XP and levels the hero up (up to the region's cap).</summary>
+        public static void AddXp(State s, Hero h, int xp)
+        {
+            if (h.level >= MaxLevel(s)) return;
+            h.xp += xp;
+            int before = h.level;
+            while (h.level < MaxLevel(s) && h.xp >= XpNeed(h.level)) { h.xp -= XpNeed(h.level); h.level++; }
+            if (h.level >= MaxLevel(s)) h.xp = 0;
+            if (h.level > before) RestLevelUps.Add(h);
+        }
 
         static void Rest(State s, Hero h, double dt)
         {
@@ -415,6 +431,7 @@ namespace Tavern
                 if (h.status != 1) Rest(s, h, dt);
             }
             TickExtras(s, now);
+            Caravans.Tick(s, now);
         }
 
         /// <summary>Gold earned while the app was closed (capped at 8 hours, at 60% efficiency).</summary>
@@ -464,7 +481,7 @@ namespace Tavern
                 taps = s.taps,
                 legends = s.legends,
                 migrated = s.migrated,
-                mentors = s.mentors, tavernName = s.tavernName, signColor = s.signColor, emblem = s.emblem, diceWins = s.diceWins, diceGames = s.diceGames,
+                mentors = s.mentors, beasts = s.beasts, beastPages = s.beastPages, weddings = s.weddings, spars = s.spars, tavernName = s.tavernName, signColor = s.signColor, emblem = s.emblem, diceWins = s.diceWins, diceGames = s.diceGames,
                 st = s.st, rank = s.rank, rankXp = s.rankXp, ach = s.ach, decor = s.decor,
                 events = s.events, bestLevel = s.bestLevel, bestSworn = s.bestSworn, seasonDay = s.seasonDay, playerName = s.playerName,
                 deepest = s.deepest,

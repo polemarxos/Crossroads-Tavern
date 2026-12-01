@@ -23,6 +23,7 @@ namespace Tavern
                 {
                     "<color=#" + ClassInfo.Hex(c.cls) + ">" + ClassInfo.Name(c.cls) + "</color> · Lv <b>" + c.level + "</b> · power " + Num.F(Sim.BasePower(S, c)),
                     c.quirk == Quirk.None ? "No quirk" : "<b>" + c.quirk + "</b>: " + QuirkInfo.Desc(c.quirk),
+                    ClassInfo.Role(c.cls).Length > 0 ? "<color=#" + ClassInfo.Hex(c.cls) + ">" + ClassInfo.Role(c.cls) + "</color>" : null,
                 }, 180, out float h);
                 Portrait(c, L(10, y + h / 2 - 34, 68, 68));
                 if (Btn(RightBtn(y, h, 170, 70), free >= 0 ? "Hire" : "No room", free >= 0 ? sBtnG : sBtnOff) && free >= 0)
@@ -82,9 +83,10 @@ namespace Tavern
                 BAR,
                 h.quirk == Quirk.None ? "No quirk" : "<b>" + h.quirk + "</b>: " + QuirkInfo.Desc(h.quirk),
                 "Quests won " + h.wins + " of " + h.quests,
+                ClassInfo.Role(h.cls).Length > 0 ? "<color=#" + ClassInfo.Hex(h.cls) + ">" + ClassInfo.Name(h.cls) + ": " + ClassInfo.Role(h.cls) + "</color>" : null,
                 h.pet >= 0 ? "Pet: <b>" + Pets.Name[h.pet] + "</b> <color=#9BE07A>" + Pets.Desc[h.pet] + "</color>" : "No pet yet. Heroes sometimes bring one home from a won quest.",
             }, 10, out float sh);
-            Badge(L(14, y + 18, 60, 60), h.cls);
+            Portrait(h, L(10, y + 14, 68, 68));
             Bar(L(84, Slot("hd_stats", 0), LW - 120, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);
             y += sh + 12;
 
@@ -152,7 +154,8 @@ namespace Tavern
                 {
                     var other = S.HeroById(b.a == h.id ? b.b : b.a);
                     if (other == null) continue;
-                    y += Txt(24, y, LW - 48, (b.rival ? "<color=#FF9A6B>" : "<color=#9BE07A>") + "<b>" + Bonds.Label(b) + "</b></color> with <b>" + other.first + "</b> · " + Bonds.Effect(b), sSmall) + 6;
+                    y += Txt(24, y, LW - 48, (b.rival ? "<color=#FF9A6B>" : b.married ? "<color=#FF8FB0>" : "<color=#9BE07A>") + "<b>" + Bonds.Label(b) + "</b></color> with <b>" + other.first + "</b> · " + Bonds.Effect(b), sSmall) + 6;
+                    y = WeddingRow(y, h, b, other);
                 }
             }
 
@@ -161,6 +164,7 @@ namespace Tavern
             if (h.personal >= 3) y += Txt(10, y, LW - 20, "<color=#FFB347>" + Personal.Name(h) + ": complete.</color>", sSmall) + 10;
             else if (Personal.Available(h)) y += Txt(10, y, LW - 20, "<color=#FFB347><b>" + Personal.Name(h) + "</b>: \"" + Personal.StepName(h) + "\" is waiting on the Quest Board.</color>", sSmall) + 10;
             else y += Txt(10, y, LW - 20, "<color=#C9B79A>" + h.first + "'s own story (" + Personal.Name(h) + ") continues at level " + Personal.Levels[h.personal] + ".</color>", sSmall) + 10;
+            y = SparRow(y, h);
             y = RetireRow(y, h);
 
             // dismiss

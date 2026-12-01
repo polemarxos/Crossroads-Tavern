@@ -25,6 +25,9 @@ namespace Tavern
         public string busyWhat = "";
         public int pet = -1;
         public int personal;        // personal quest step 0..3
+        public int gender;          // 0 unknown (old saves), 1 male, 2 female
+        public double sparAt;       // training yard: next spar allowed
+        public bool Female => gender == 2;
 
         public string Name => first + " " + epithet;
         public bool Home => status == 0;
@@ -135,6 +138,11 @@ namespace Tavern
         public string tavernName = "";
         public int signColor, emblem, diceWins, diceGames;
 
+        // ---- 0.8.0 ----
+        public int yard, wagons, beastPages, weddings, spars;
+        public List<Caravan> caravans = new List<Caravan>();
+        public List<Beast> beasts = new List<Beast>();
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -179,6 +187,10 @@ namespace Tavern
             if (staff == null || staff.Length != 4) { var a2 = new int[4]; if (staff != null) Array.Copy(staff, a2, Math.Min(4, staff.Length)); staff = a2; }
             if (horses == null) horses = new List<Horse>();
             if (mentors == null) mentors = new List<Mentor>();
+            if (caravans == null) caravans = new List<Caravan>();
+            if (beasts == null) beasts = new List<Beast>();
+            foreach (var h in heroes) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
+            foreach (var h in candidates) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
             // older saves could have two horses with the same name
             var used = new HashSet<string>();
             foreach (var x in horses)

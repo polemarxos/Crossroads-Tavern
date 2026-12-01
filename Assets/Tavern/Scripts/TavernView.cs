@@ -345,6 +345,7 @@ namespace Tavern
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.8f, x1 - 0.8f, (float)r.NextDouble()), 0, Mathf.Lerp(z0 + 0.8f, z1 - 0.8f, (float)r.NextDouble()));
                 if (p.x > -7.0f && p.x < 10.8f && p.z < 7.5f) continue;                      // building, pit, forge
                 if (p.x < -11.4f && p.z < -1.2f) continue;                                    // stable meadow
+                if (p.x < -11.6f && p.z > 2.9f && p.z < 8.6f) continue;                       // training yard
                 if (Mathf.Abs(p.x - Cross.x) < 2.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 2.0f)) continue; // roads
                 bool pine = reg.snow || r.NextDouble() < 0.35;
                 var m = Kit.TRS(p, (float)r.NextDouble() * 360, 1f + (float)r.NextDouble() * 0.4f);
@@ -358,6 +359,7 @@ namespace Tavern
                 Vector3 p = new Vector3(Mathf.Lerp(x0 + 0.5f, x1 - 0.5f, (float)r.NextDouble()), 0.03f, Mathf.Lerp(z0 + 0.5f, z1 - 0.5f, (float)r.NextDouble()));
                 if (p.x > -6.5f && p.x < 6f && p.z < 6.5f) continue;
                 if (p.x < -11.4f && p.z < -1.2f) continue;
+                if (p.x < -11.6f && p.z > 2.9f && p.z < 8.6f) continue;
                 if (Mathf.Abs(p.x - Cross.x) < 1.3f) continue;
                 if (reg.biome == 3 && r.NextDouble() < 0.5) { Grave(mb, p, r.Next()); continue; }
                 if (r.NextDouble() < (reg.biome == 2 ? 0.7 : 0.4)) Kit.Rock(mb, Kit.TRS(p, 0, 1), r.Next(), 0.4f + (float)r.NextDouble() * 0.5f);
@@ -1417,6 +1419,7 @@ namespace Tavern
             UpdateMeals();
             UpdateDay();
             UpdateLife(dt);
+            UpdateExtras(dt);
             SyncHeroes();
             UpdateWalkers(dt);
 

@@ -36,7 +36,7 @@ namespace Tavern
             new[] // Warrior
             {
                 new[] { new SkillDef { name = "Shield Wall", desc = "Party death risk -30%", guard = 0.3f }, new SkillDef { name = "Cleave", desc = "+15% own power", power = 0.15f } },
-                new[] { new SkillDef { name = "Taunt", desc = "Party wounds heal 50% faster", heal = 0.5f }, new SkillDef { name = "Berserk", desc = "+30% own power, but riskier for him", power = 0.3f, self = 0.5f } },
+                new[] { new SkillDef { name = "Taunt", desc = "Party wounds heal 50% faster", heal = 0.5f }, new SkillDef { name = "Berserk", desc = "+30% own power, but riskier for them", power = 0.3f, self = 0.5f } },
                 new[] { new SkillDef { name = "Drill Sergeant", desc = "+20% XP for the party", xp = 0.2f }, new SkillDef { name = "Iron Will", desc = "Never dies on a quest", self = -1f } },
                 new[] { new SkillDef { name = "Warlord", desc = "+10% party power", party = 0.1f }, new SkillDef { name = "Bounty Hunter", desc = "+25% quest gold", gold = 0.25f } },
                 new[] { new SkillDef { name = "Living Legend", desc = "+40% own power", power = 0.4f }, new SkillDef { name = "Champion", desc = "+8% success, -20% party death risk", success = 0.08f, guard = 0.2f } },
@@ -56,6 +56,22 @@ namespace Tavern
                 new[] { new SkillDef { name = "Enchanter", desc = "Better loot rarity", rarity = 1 }, new SkillDef { name = "Mana Surge", desc = "+25% own power", power = 0.25f } },
                 new[] { new SkillDef { name = "Blessing", desc = "+10% success", success = 0.1f }, new SkillDef { name = "Alchemist", desc = "+30% quest gold", gold = 0.3f } },
                 new[] { new SkillDef { name = "Archmage", desc = "+15% party power", party = 0.15f }, new SkillDef { name = "Fortune Seer", desc = "Better loot, +20% extra loot", rarity = 1, loot = 0.2f } },
+            },
+            new[] // Cleric
+            {
+                new[] { new SkillDef { name = "Mending", desc = "Party wounds heal 50% faster", heal = 0.5f }, new SkillDef { name = "Smite", desc = "+15% own power", power = 0.15f } },
+                new[] { new SkillDef { name = "Sanctuary", desc = "Party death risk -35%", guard = 0.35f }, new SkillDef { name = "Prayer", desc = "+7% success", success = 0.07f } },
+                new[] { new SkillDef { name = "Sermon", desc = "+25% XP for the party", xp = 0.25f }, new SkillDef { name = "Holy Light", desc = "+25% own power", power = 0.25f } },
+                new[] { new SkillDef { name = "Aura of Courage", desc = "+10% party power", party = 0.1f }, new SkillDef { name = "Tithe", desc = "+25% quest gold", gold = 0.25f } },
+                new[] { new SkillDef { name = "Saint", desc = "Party death risk -40%, +5% success", guard = 0.4f, success = 0.05f }, new SkillDef { name = "Avatar of Dawn", desc = "+40% own power", power = 0.4f } },
+            },
+            new[] // Rogue
+            {
+                new[] { new SkillDef { name = "Pickpocket", desc = "+20% quest gold", gold = 0.2f }, new SkillDef { name = "Backstab", desc = "+15% own power", power = 0.15f } },
+                new[] { new SkillDef { name = "Lockpick", desc = "+35% chance of extra loot", loot = 0.35f }, new SkillDef { name = "Shadowstep", desc = "Quests 12% faster", time = 0.12f } },
+                new[] { new SkillDef { name = "Fence", desc = "+30% quest gold", gold = 0.3f }, new SkillDef { name = "Poisoned Blades", desc = "+25% own power, but riskier for them", power = 0.25f, self = 0.3f } },
+                new[] { new SkillDef { name = "Treasure Hunter", desc = "Better loot rarity", rarity = 1, loot = 0.15f }, new SkillDef { name = "Ambusher", desc = "+8% success", success = 0.08f } },
+                new[] { new SkillDef { name = "Master Thief", desc = "Better loot, +40% quest gold", rarity = 1, gold = 0.4f }, new SkillDef { name = "Assassin", desc = "+45% own power", power = 0.45f } },
             },
         };
 
@@ -81,6 +97,9 @@ namespace Tavern
             float guardKeep = 1f, healKeep = 1f;
             foreach (var h in party)
             {
+                // class gifts: clerics protect and heal, rogues find more gold and loot
+                if (h.cls == HeroClass.Cleric) { guardKeep *= 0.75f; healKeep *= 0.7f; }
+                if (h.cls == HeroClass.Rogue) { m.gold += 0.15f; m.loot += 0.1f; }
                 float own = Gear.AffixSum(s, h, Affix.Might) / 100f, self = 0f;
                 for (int t = 0; t < Levels.Length; t++)
                 {
@@ -116,6 +135,7 @@ namespace Tavern
             Bonds.Apply(s, party, m);
             Stable.Apply(s, party, m);
             m.xp += Mentors.Xp(s);
+            m.gold += Bestiary.Gold(s);
             foreach (var h in party) m.heroPower[h.id] = (m.heroPower.TryGetValue(h.id, out var mp) ? mp : 0) + Mentors.ClassPower(s, h.cls);
             m.success += Staff.Success(s);
             m.time -= Weather.QuestSlow(Weather.Now(s));

@@ -164,7 +164,7 @@ namespace Tavern
                 string fav = h.cls == q.favored ? "  <color=#9BE07A>+25%</color>" : "";
                 string stat = h.status == 1 ? "On a quest" : h.status == 2 ? "<color=#FF9A6B>Wounded " + Num.Time(h.woundedUntil - Clock.Now) + "</color>" : h.status == 3 ? "Busy " + Num.Time(h.busyUntil - Clock.Now) : null;
                 Card("ph" + h.id, y, "_", h.Name, new[] { ClassInfo.Name(h.cls) + " · Lv " + h.level + " · power <b>" + Num.F(Sim.Power(h)) + "</b>" + fav }, 190, out float ch2, sel ? sCardHi : sCard, null, 92);
-                Badge(L(14, y + ch2 / 2 - 30, 60, 60), h.cls);
+                Portrait(h, L(10, y + ch2 / 2 - 34, 68, 68));
                 if (stat != null) Txt(LW - 200, y + ch2 / 2 - 14, 180, stat, TextStyle(fBody, 20, TextAnchor.UpperCenter, cMuted));
                 else if (Btn(RightBtn(y, ch2, 180, 64), sel ? "In party ✓" : "Add", sel ? sBtnG : sBtn))
                 {
@@ -231,6 +231,8 @@ namespace Tavern
 
             y = StaffSection(y);
             y = StableSection(y);
+            y = YardSection(y);
+            y = CaravanSection(y);
             y = Section(y + 6, "Decorations", S.decor.Count + "/" + Decor.All.Length + " · kept when you sell");
             for (int i = 0; i < Decor.All.Length; i++)
             {
@@ -282,7 +284,7 @@ namespace Tavern
             if (h != null)
             {
                 Card("roomhero", y, "_", h.Name, new[] { ClassInfo.Name(h.cls) + " Lv " + h.level + " · power " + Num.F(Sim.Power(h)) }, 190, out float ch, null, null, 96);
-                Badge(L(14, y + ch / 2 - 30, 60, 60), h.cls, Skills.Pending(h) >= 0);
+                Portrait(h, L(10, y + ch / 2 - 34, 68, 68));
                 if (Btn(RightBtn(y, ch, 180, 68), "Open hero", sBtnDark)) { selHero = h.id; Open(Screen2.HeroDetail); }
                 y += ch + 10;
             }

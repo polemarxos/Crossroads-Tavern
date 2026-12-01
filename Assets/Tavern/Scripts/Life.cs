@@ -465,7 +465,7 @@ namespace Tavern
             return new QuestDef
             {
                 id = "worldboss", name = Name, blurb = "A colossal foe threatens every tavern in the realm. Every innkeeper's heroes chip away at it this week.",
-                seconds = 1800, power = top * 1.5, gold = Sim.Reg(s).quests[Mathf.Clamp(0, 0, 9)].gold * 3, xp = 120, favored = (HeroClass)(Week % 3), tag = "World boss", risk = 0f,
+                seconds = 1800, power = top * 1.5, gold = Sim.Reg(s).quests[Mathf.Clamp(0, 0, 9)].gold * 3, xp = 120, favored = (HeroClass)(Week % ClassInfo.Count), tag = "World boss", risk = 0f,
                 win = "{0} struck a mighty blow!", lose = "{0} was knocked back.",
             };
         }
@@ -500,7 +500,7 @@ namespace Tavern
             s.scrap += 10 * (tier + 1);
             Rank.Add(s, 100 * (tier + 1));
             string extra = "";
-            var it = Gear.Make(s, Goals.TopPower(s), new System.Random(), 2, 2 + tier);
+            var it = Gear.Make(s, Goals.TopPower(s), new System.Random(), 2, tier == 2 ? 5 : 2 + tier);
             Gear.Add(s, it);
             extra = ", " + Gear.Colored(it);
             if (tier == 2 && s.horses.Count < Stable.Stalls(s) && !s.horses.Exists(x => x.breed == 4)) { Stable.Add(s, 4); extra += ", and a <color=#FFB347>Unicorn</color>!"; }

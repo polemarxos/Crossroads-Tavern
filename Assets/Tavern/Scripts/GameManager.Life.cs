@@ -61,6 +61,7 @@ namespace Tavern
                 dead ? "<color=#9BE07A><b>Defeated by the realm!</b></color> A new foe arrives next week." : "Every innkeeper's heroes fight it together this week. No one dies, but it hits back hard.",
                 BAR,
                 "HP " + Num.F(System.Math.Max(0, hp - total)) + " / " + Num.F(hp) + "  ·  your damage <b>" + S.bossDmg + "</b>  ·  " + bossBoard.Count + " innkeepers",
+                "Damage tiers give a Rare, an Epic, then a <color=#FF4D6D><b>Mythic</b></color> item and a Unicorn.",
                 Gap(56),
             }, 10, out float h, null, Pal.H("FF9A6B"));
             Bar(L(84, Slot("boss", 0), LW - 120, 18), (float)(1 - total / hp), Pal.H("E0705A"));

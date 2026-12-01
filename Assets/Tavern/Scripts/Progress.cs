@@ -8,7 +8,7 @@ namespace Tavern
     [Serializable]
     public class Stats
     {
-        public int questsWon, questsLost, bounties, floors, requests, events, hires, itemsFound, rares, epics, legendaries, upgrades, salvaged, itemsSold, merchantBuys, cooked, petsFound, setsDone, seasonal, smithUps;
+        public int questsWon, questsLost, bounties, floors, requests, events, hires, itemsFound, rares, epics, legendaries, mythics, caravans, upgrades, salvaged, itemsSold, merchantBuys, cooked, petsFound, setsDone, seasonal, smithUps;
         public double tips;
     }
 
@@ -16,7 +16,7 @@ namespace Tavern
     public class Bond
     {
         public int a, b, points;
-        public bool rival;
+        public bool rival, married;
     }
 
     // ------------------------------------------------------------------ tavern rank
@@ -258,6 +258,13 @@ namespace Tavern
 
         public static string Label(Bond b)
         {
+            if (b.married) return "Married";
+            if (!b.rival && b.points >= Sworn)
+            {
+                var s = GameManager.Instance != null ? GameManager.Instance.S : null;
+                var x = s?.HeroById(b.a); var y = s?.HeroById(b.b);
+                if (x != null && y != null && x.gender != y.gender) return "Sweethearts";
+            }
             if (b.rival) return b.points >= Comrades ? "Bitter Rivals" : "Rivals";
             return b.points >= Sworn ? "Sworn Siblings" : b.points >= Comrades ? "Comrades" : b.points >= Friends ? "Friends" : "Acquaintances";
         }
@@ -265,12 +272,13 @@ namespace Tavern
         public static float Power(Bond b)
         {
             if (b.rival) return b.points >= Comrades ? 0.12f : b.points >= Friends ? 0.08f : 0f;
+            if (b.married) return 0.15f;
             return b.points >= Sworn ? 0.10f : b.points >= Comrades ? 0.06f : b.points >= Friends ? 0.03f : 0f;
         }
 
         public static string Effect(Bond b) =>
             b.rival ? (Power(b) > 0 ? "+" + Mathf.RoundToInt(Power(b) * 100) + "% party power, +15% death risk" : "no effect yet")
-                    : (Power(b) > 0 ? "+" + Mathf.RoundToInt(Power(b) * 100) + "% party power" + (b.points >= Sworn ? ", -15% death risk" : "") : "no effect yet");
+                    : (Power(b) > 0 ? "+" + Mathf.RoundToInt(Power(b) * 100) + "% party power" + (b.married ? ", -30% death risk" : b.points >= Sworn ? ", -15% death risk" : "") : "no effect yet");
 
         /// <summary>After a quest: everyone in the party grows closer (or more competitive).</summary>
         public static List<string> Grow(State s, List<Hero> party, bool won, System.Random r)
@@ -298,7 +306,7 @@ namespace Tavern
                     if (b == null) continue;
                     m.partyPower += Power(b);
                     if (b.rival && Power(b) > 0) m.deathMul *= 1.15f;
-                    if (!b.rival && b.points >= Sworn) m.deathMul *= 0.85f;
+                    if (!b.rival && b.points >= Sworn) m.deathMul *= b.married ? 0.7f : 0.85f;
                 }
         }
 

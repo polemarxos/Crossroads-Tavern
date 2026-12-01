@@ -270,6 +270,62 @@ def bolt(d, W, img):
     d.polygon(P(W, (0.56, 0.04), (0.2, 0.56), (0.46, 0.56), (0.38, 0.96), (0.8, 0.4), (0.52, 0.4), (0.66, 0.04)), fill=hexc("#FFD36B"), outline=hexc("#8A5410"))
 
 
+def mace(d, W, img):
+    # cleric: a mace with a golden sun head
+    d.line(P(W, (0.2, 0.92), (0.58, 0.42)), fill=hexc("#7A5232"), width=W // 11)
+    d.line(P(W, (0.14, 0.86), (0.3, 0.98)), fill=hexc("#D9B35A"), width=W // 14)
+    for k in range(8):
+        import math
+        a = k * math.pi / 4
+        cx, cy = 0.66, 0.32
+        d.polygon(P(W, (cx + math.cos(a) * 0.3, cy + math.sin(a) * 0.3), (cx + math.cos(a + 0.35) * 0.16, cy + math.sin(a + 0.35) * 0.16), (cx + math.cos(a - 0.35) * 0.16, cy + math.sin(a - 0.35) * 0.16)), fill=hexc("#F2C14E"), outline=hexc("#8A5410"))
+    d.ellipse(P(W, (0.5, 0.16), (0.82, 0.48)), fill=hexc("#FFE7A0"), outline=hexc("#8A5410"), width=W // 40)
+    d.ellipse(P(W, (0.58, 0.22), (0.68, 0.32)), fill=(255, 255, 255, 220))
+
+
+def dagger(d, W, img):
+    # rogue: two crossed daggers
+    for flip in (False, True):
+        def F(x, y):
+            return (1 - x, y) if flip else (x, y)
+        d.polygon(P(W, F(0.86, 0.06), F(0.92, 0.12), F(0.44, 0.62), F(0.36, 0.56)), fill=hexc("#D8DDE6"), outline=hexc("#4A4F58"))
+        d.line(P(W, F(0.26, 0.5), F(0.5, 0.74)), fill=hexc("#6B4A8E"), width=W // 14)
+        d.line(P(W, F(0.38, 0.62), F(0.14, 0.86)), fill=hexc("#3A2A1E"), width=W // 12)
+        d.ellipse(P(W, F(0.06, 0.84), F(0.18, 0.96)) if not flip else P(W, (0.82, 0.84), (0.94, 0.96)), fill=hexc("#D9B35A"))
+
+
+def wagon(d, W, img):
+    d.chord(P(W, (0.12, 0.1), (0.88, 0.7)), 180, 360, fill=hexc("#EDE3C8"), outline=hexc("#6B5A3E"), width=W // 40)
+    d.rectangle(P(W, (0.08, 0.4), (0.92, 0.64)), fill=hexc("#8A5A33"), outline=hexc("#3A2210"), width=W // 40)
+    for x in (0.26, 0.74):
+        d.ellipse(P(W, (x - 0.15, 0.56), (x + 0.15, 0.86)), fill=hexc("#5A3A22"), outline=hexc("#2A1A10"), width=W // 40)
+        d.ellipse(P(W, (x - 0.04, 0.67), (x + 0.04, 0.75)), fill=hexc("#D9B35A"))
+
+
+def claw(d, W, img):
+    # bestiary: a book with three claw marks
+    d.rounded_rectangle(P(W, (0.14, 0.08), (0.86, 0.92)), radius=W // 20, fill=hexc("#5A3A22"), outline=hexc("#2A1A10"), width=W // 40)
+    d.rectangle(P(W, (0.2, 0.14), (0.8, 0.86)), fill=hexc("#7A2E2E"))
+    for k in range(3):
+        x = 0.34 + k * 0.14
+        d.line(P(W, (x, 0.24), (x + 0.1, 0.76)), fill=hexc("#F2E6C8"), width=W // 18)
+
+
+def rings(d, W, img):
+    d.ellipse(P(W, (0.08, 0.3), (0.58, 0.8)), outline=hexc("#F2C14E"), width=W // 11)
+    d.ellipse(P(W, (0.42, 0.3), (0.92, 0.8)), outline=hexc("#E0E4EA"), width=W // 11)
+    d.polygon(P(W, (0.33, 0.14), (0.4, 0.28), (0.26, 0.28)), fill=hexc("#8FD8FF"), outline=hexc("#2A6B8A"))
+
+
+def dummy(d, W, img):
+    # training dummy: a straw target on a post
+    d.line(P(W, (0.5, 0.3), (0.5, 0.96)), fill=hexc("#7A5232"), width=W // 10)
+    d.line(P(W, (0.2, 0.5), (0.8, 0.5)), fill=hexc("#7A5232"), width=W // 12)
+    d.ellipse(P(W, (0.3, 0.04), (0.7, 0.44)), fill=hexc("#D9B95A"), outline=hexc("#6B5A2E"), width=W // 40)
+    d.ellipse(P(W, (0.4, 0.14), (0.6, 0.34)), fill=hexc("#C8483A"))
+    d.ellipse(P(W, (0.46, 0.2), (0.54, 0.28)), fill=hexc("#F2E6C8"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # frames (9-slice: border set in code)
@@ -313,7 +369,8 @@ def main():
 
     for n, f in (("coin", coin), ("meal", bowl), ("hero", helmet), ("scrap", cog), ("star", star), ("quest", scroll), ("gear", swordshield),
                  ("tavern", house), ("more", book), ("clock", clock), ("warrior", sword), ("ranger", bow), ("mage", staff), ("chest", chest),
-                 ("lock", lock), ("check", check), ("skull", skull), ("trophy", trophy), ("bell", bell), ("heart", heart), ("bolt", bolt)):
+                 ("lock", lock), ("check", check), ("skull", skull), ("trophy", trophy), ("bell", bell), ("heart", heart), ("bolt", bolt),
+                 ("cleric", mace), ("rogue", dagger), ("wagon", wagon), ("beast", claw), ("rings", rings), ("dummy", dummy)):
         icon(n, f)
     print("UI written to", os.path.abspath(OUT))
 

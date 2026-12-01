@@ -12,16 +12,18 @@ namespace Tavern
             int claim = Achievements.Claimable(S);
             float y = BeginPanel("More", Rank.Title(S.rank) + "  ·  tavern rank " + S.rank, "more");
             bool daily = Goals.LoginPending(S) || (Goals.DailyDone(S, 0) && !Goals.Claimed(S, 0)) || (Goals.DailyDone(S, 1) && !Goals.Claimed(S, 1)) || (Goals.DailyDone(S, 2) && !Goals.Claimed(S, 2));
-            string[] tabs = { claim > 0 ? "Progress★" : "Progress", daily ? "Daily★" : "Daily", Sim.CanSell(S) ? "Legends★" : "Legends", "Online", "Settings" };
-            float tw = (LW - 48) / 5;
-            for (int t = 0; t < 5; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 58), tabs[t], moreTab == t ? sTabOn : sTabOff)) { moreTab = t; scroll = 0; }
+            bool page = false; for (int r = 0; r < Regions.All.Length; r++) if (Bestiary.PageDone(S, r) && !Bestiary.PageClaimed(S, r)) page = true;
+            string[] tabs = { claim > 0 ? "Rank★" : "Rank", daily ? "Daily★" : "Daily", Sim.CanSell(S) ? "Legends★" : "Legends", page ? "Beasts★" : "Beasts", "Online", "Settings" };
+            float tw = (LW - 58) / 6;
+            for (int t = 0; t < 6; t++) if (Btn(L(4 + t * (tw + 10), y, tw, 58), tabs[t], moreTab == t ? sTabOn : sTabOff)) { moreTab = t; scroll = 0; }
             y += 74;
             switch (moreTab)
             {
                 case 0: y = ProgressTab(y); break;
                 case 1: y = DailyTab(y); break;
                 case 2: y = LegendsTab(y); break;
-                case 3: y = OnlineTab(y); break;
+                case 3: y = BestiaryTab(y); break;
+                case 4: y = OnlineTab(y); break;
                 default: y = SettingsTab(y); break;
             }
             EndPanel(y);

@@ -119,7 +119,7 @@ namespace Tavern
                 {
                     int maxLvl = 1;
                     foreach (var h in s.heroes) maxLvl = Math.Max(maxLvl, h.level);
-                    r.cls = rnd.Next(3);
+                    r.cls = rnd.Next(ClassInfo.Count);
                     r.level = Math.Max(1, (int)(maxLvl * (0.5 + R01() * 0.4)));
                     r.need = 600 + rnd.Next(4) * 300;
                     r.gold = Math.Floor(inc * r.need * 0.5 + 100 * CM(s));
@@ -276,7 +276,7 @@ namespace Tavern
                 power = b.power * Math.Pow(1.4, f - 1),
                 gold = b.gold * 1.2 * Math.Pow(1.35, f - 1),
                 xp = (int)(b.xp * Math.Pow(1.3, f - 1)),
-                favored = (HeroClass)((f - 1) % 3),
+                favored = (HeroClass)((f - 1) % ClassInfo.Count),
                 rarityBoost = (f - 1) / 3,
                 tag = "Floor " + f,
                 win = "{0} found the stairs down to the next floor.",
@@ -306,6 +306,7 @@ namespace Tavern
                 res.gold = g;
                 if (r.NextDouble() < 0.7 + m.loot) Drop(s, q, party, r, m.rarity + q.rarityBoost, res, a.pile);
                 if (a.floor % 5 == 0) Drop(s, q, party, r, m.rarity + q.rarityBoost + 1, res, a.pile, 2);
+                if (a.floor % 10 == 0) Drop(s, q, party, r, m.rarity + q.rarityBoost + 2, res, a.pile, r.NextDouble() < 0.3 ? 5 : 4);
                 if (a.floor > s.deepest) s.deepest = a.floor;
                 s.st.floors++;
                 Rank.Add(s, 15 + a.floor * 3);
