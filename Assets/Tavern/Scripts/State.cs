@@ -179,6 +179,14 @@ namespace Tavern
             if (staff == null || staff.Length != 4) { var a2 = new int[4]; if (staff != null) Array.Copy(staff, a2, Math.Min(4, staff.Length)); staff = a2; }
             if (horses == null) horses = new List<Horse>();
             if (mentors == null) mentors = new List<Mentor>();
+            // older saves could have two horses with the same name
+            var used = new HashSet<string>();
+            foreach (var x in horses)
+            {
+                if (used.Add(x.name)) continue;
+                foreach (var n in Stable.Names) if (!used.Contains(n)) { x.name = n; break; }
+                used.Add(x.name);
+            }
             if (string.IsNullOrEmpty(tavernName)) tavernName = "The Crossroads Tavern";
             if (taskType == null || taskType.Length != 3) taskType = new int[3];
             if (taskTarget == null || taskTarget.Length != 3) taskTarget = new double[3];

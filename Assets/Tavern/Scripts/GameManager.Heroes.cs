@@ -107,7 +107,13 @@ namespace Tavern
             }
             y = HorseRow(y, h);
             float bw = (LW - 18) / 2;
-            if (Btn(L(4, y + 4, bw, 70), "Auto-equip best", sBtn)) { Gear.AutoEquip(S, h); Sfx.I.Play("hammer", 0.4f); S.Save(); }
+            if (Btn(L(4, y + 4, bw, 70), "Auto-equip best", sBtn))
+            {
+                Gear.AutoEquip(S, h);
+                var hr = S.stable > 0 ? Stable.AutoRide(S, h) : null;
+                if (hr != null) Toast(h.first + " now rides " + hr.name + " the " + Stable.Breed[hr.breed].ToLower() + ".");
+                Sfx.I.Play("hammer", 0.4f); S.Save();
+            }
             if (Btn(L(14 + bw, y + 4, bw, 70), "Take all off", sBtnDark)) { Gear.Unequip(S, h); S.Save(); }
             y += 88;
 

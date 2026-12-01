@@ -53,7 +53,7 @@ namespace Tavern
         public static readonly float[] Luck = { 0f, 0f, 0f, 0f, 0.08f };
         static readonly double[] Price = { 2000, 9000, 20000, 60000, -1 };
         public static readonly Color[] Coat = { Pal.H("A9773F"), Pal.H("6B4423"), Pal.H("2B2B33"), Pal.H("E8DCC0"), Color.white };
-        static readonly string[] Names = { "Clover", "Thunder", "Biscuit", "Shadow", "Maple", "Comet", "Ember", "Willow", "Duke", "Pepper", "Storm", "Hazel" };
+        public static readonly string[] Names = { "Clover", "Thunder", "Biscuit", "Shadow", "Maple", "Comet", "Ember", "Willow", "Duke", "Pepper", "Storm", "Hazel" };
 
         public static double Cost(State s) => Math.Floor(10000 * Math.Pow(3, s.stable) * Sim.CM(s));
         public static int Stalls(State s) => s.stable <= 0 ? 0 : s.stable + 1;
@@ -70,7 +70,11 @@ namespace Tavern
 
         public static Horse Add(State s, int breed)
         {
-            var h = new Horse { id = s.nextItem++, breed = breed, name = Names[UnityEngine.Random.Range(0, Names.Length)] };
+            // pick a name no other horse in the stable has
+            var free = new List<string>(Names);
+            foreach (var o in s.horses) free.Remove(o.name);
+            if (free.Count == 0) free.AddRange(Names);
+            var h = new Horse { id = s.nextItem++, breed = breed, name = free[UnityEngine.Random.Range(0, free.Count)] };
             s.horses.Add(h);
             return h;
         }
@@ -114,6 +118,18 @@ namespace Tavern
         {
             foreach (var x in s.horses) if (x.owner == h.id) return x;
             return null;
+        }
+
+        /// <summary>Puts the hero on the best horse nobody is riding, if it beats the one they have. Returns the new horse or null.</summary>
+        public static Horse AutoRide(State s, Hero h)
+        {
+            var cur = Of(s, h);
+            Horse best = null;
+            foreach (var x in s.horses)
+                if (x.owner == 0 && (best == null || x.breed > best.breed)) best = x;
+            if (best == null || (cur != null && best.breed <= cur.breed)) return null;
+            Assign(s, best, h);
+            return best;
         }
 
         public static void Assign(State s, Horse x, Hero h)

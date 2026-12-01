@@ -103,7 +103,7 @@ namespace Tavern
         float StableSection(float y)
         {
             y = Section(y + 6, "Stable", S.stable > 0 ? Stable.Stalls(S) + " stalls · quests " + Mathf.RoundToInt(Stable.Speed01(S) * 100) + "% faster" : "horses make quests faster");
-            y = UpgradeCard("stable", y, "tavern", S.stable <= 0 ? "Build the Stable" : "Stable  ·  Lv " + S.stable + "/" + Stable.MaxLevel,
+            y = UpgradeCard("stable", y, "tavern", S.stable <= 0 ? "Build the Stable" : "Stable  ·  Lv " + S.stable + "/" + Stable.MaxLevel + "  ·  " + S.horses.Count + "/" + Stable.Stalls(S) + " stalls",
                 S.stable <= 0 ? "Stalls for horses. Every hero riding a horse makes the party's quests faster." : "Quests 3% faster per level, one more stall per level, better breeds for sale.",
                 S.stable < Stable.MaxLevel ? (S.stable == 0 ? "Sells ponies" : "Unlocks the " + Stable.Breed[Mathf.Min(3, S.stable)]) : null,
                 Stable.Cost(S), S.stable >= Stable.MaxLevel, () => Stable.Build(S), S.stable <= 0 ? "The stable is open!" : null);
@@ -127,6 +127,7 @@ namespace Tavern
                 if (!Stable.BreedUnlocked(S, b)) continue;
                 double p = Stable.HorsePrice(S, b);
                 var trade = full ? Stable.TradeIn(S, b) : null;
+                if (full && trade == null) continue;   // nothing to trade up from: the card would be useless
                 if (trade != null) p -= Stable.SellPrice(S, trade);
                 bool can = (!full || trade != null) && S.gold >= p;
                 string note = !full ? null : trade != null ? "<color=#FFD36B>Stalls full: trade in " + trade.name + " the " + Stable.Breed[trade.breed].ToLower() + "</color>" : "<color=#FF9A6B>All stalls are taken. Sell a horse to make room.</color>";
@@ -135,6 +136,8 @@ namespace Tavern
                 if (PriceBtn(r, p, can)) Bought(Stable.Buy(S, b), trade != null ? trade.name + " traded for a " + Stable.Breed[b].ToLower() + "!" : "A new " + Stable.Breed[b].ToLower() + " in the stable!");
                 y += bh + 8;
             }
+            if (full && S.horses.TrueForAll(x => x.breed >= 3))
+                y += Txt(10, y, LW - 20, "<color=#C9B79A>All " + Stable.Stalls(S) + " stalls hold the best breed you can buy. Sell a horse to make room.</color>", sSmall) + 10;
             return y;
         }
 
