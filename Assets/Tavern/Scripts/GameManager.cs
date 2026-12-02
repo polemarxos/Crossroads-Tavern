@@ -84,6 +84,7 @@ namespace Tavern
             LifeUpdate(Time.unscaledDeltaTime);
             DiceUpdate(Time.unscaledDeltaTime);
             IdleUpdate(Time.unscaledDeltaTime);
+            TipJarUpdate(Time.unscaledDeltaTime);
 
             // random events
             if (!Modal && screen == Screen2.None && S.heroes.Count > 0 && S.tut >= 99 && Clock.Now >= S.nextEvent)

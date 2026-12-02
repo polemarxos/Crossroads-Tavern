@@ -248,6 +248,7 @@ namespace Tavern
             }
 
             Chips();
+            TipJar();
             Nav();
             Toasts();
 
