@@ -326,6 +326,14 @@ def dummy(d, W, img):
     d.ellipse(P(W, (0.46, 0.2), (0.54, 0.28)), fill=hexc("#F2E6C8"))
 
 
+def gift(d, W, img):
+    d.rectangle(P(W, (0.14, 0.4), (0.86, 0.92)), fill=hexc("#C8483A"), outline=hexc("#6A1E16"), width=W // 40)
+    d.rectangle(P(W, (0.08, 0.28), (0.92, 0.44)), fill=hexc("#E0574A"), outline=hexc("#6A1E16"), width=W // 40)
+    d.rectangle(P(W, (0.44, 0.28), (0.56, 0.92)), fill=hexc("#FFD36B"))
+    d.ellipse(P(W, (0.22, 0.06), (0.5, 0.3)), outline=hexc("#FFD36B"), width=W // 14)
+    d.ellipse(P(W, (0.5, 0.06), (0.78, 0.3)), outline=hexc("#FFD36B"), width=W // 14)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # frames (9-slice: border set in code)
@@ -370,7 +378,7 @@ def main():
     for n, f in (("coin", coin), ("meal", bowl), ("hero", helmet), ("scrap", cog), ("star", star), ("quest", scroll), ("gear", swordshield),
                  ("tavern", house), ("more", book), ("clock", clock), ("warrior", sword), ("ranger", bow), ("mage", staff), ("chest", chest),
                  ("lock", lock), ("check", check), ("skull", skull), ("trophy", trophy), ("bell", bell), ("heart", heart), ("bolt", bolt),
-                 ("cleric", mace), ("rogue", dagger), ("wagon", wagon), ("beast", claw), ("rings", rings), ("dummy", dummy)):
+                 ("cleric", mace), ("rogue", dagger), ("wagon", wagon), ("beast", claw), ("rings", rings), ("dummy", dummy), ("gift", gift)):
         icon(n, f)
     print("UI written to", os.path.abspath(OUT))
 

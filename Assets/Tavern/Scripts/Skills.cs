@@ -136,6 +136,7 @@ namespace Tavern
             Stable.Apply(s, party, m);
             m.xp += Mentors.Xp(s);
             m.gold += Bestiary.Gold(s);
+            m.partyPower += Festival.Power(s);
             foreach (var h in party) m.heroPower[h.id] = (m.heroPower.TryGetValue(h.id, out var mp) ? mp : 0) + Mentors.ClassPower(s, h.cls);
             m.success += Staff.Success(s);
             m.time -= Weather.QuestSlow(Weather.Now(s));

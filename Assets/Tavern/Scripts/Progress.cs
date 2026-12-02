@@ -99,6 +99,17 @@ namespace Tavern
             A("Moving On", "Sell the tavern {0} times", s => s.sells, 1, 3, 6),
             A("Festive Spirit", "Finish {0} seasonal quests", s => s.st.seasonal, 1, 7, 25),
             A("Climbing the Ranks", "Reach tavern rank {0}", s => s.rank, 5, 15, 30),
+            A("High Roller", "Win {0} games of knucklebones", s => s.diceWins, 1, 10, 50),
+            A("Merchant Prince", "Bring home {0} caravans", s => s.st.caravans, 1, 20, 100),
+            A("Wedding Bells", "Hold {0} weddings", s => s.weddings, 1, 3, 6),
+            A("Naturalist", "Fill {0} bestiary entries", s => s.beasts.Count, 10, 25, 40),
+            A("Myth Maker", "Find {0} Mythic items", s => s.st.mythics, 1, 3, 10),
+            A("Wise Old Heads", "Retire {0} heroes as mentors", s => s.mentors.Count, 1, 3, 6),
+            A("Their Own Story", "Finish {0} personal quests", s => s.personalDone, 1, 3, 8),
+            A("Sparring Partner", "Spar {0} times in the yard", s => s.spars, 5, 50, 200),
+            A("Time Bender", "Use {0} hourglasses", s => s.warpsUsed, 1, 10, 40),
+            A("Hands Off", "Let the Quest Master run {0} quests", s => s.autoQuests, 10, 100, 500),
+            A("Winter Wonder", "Collect {0} Snowflakes", s => s.flakesTotal, 50, 200, 600),
         };
 
         static double MaxHeroLevel(State s) { int m = 0; foreach (var h in s.heroes) m = Math.Max(m, h.level); return Math.Max(m, s.bestLevel); }

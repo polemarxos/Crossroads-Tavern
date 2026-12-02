@@ -150,6 +150,7 @@ namespace Tavern
             h.personal++;
             if (h.personal >= 3)
             {
+                s.personalDone++;
                 var it = Gear.Make(s, Goals.TopPower(s) * 1.3, r, 3, 4, (int)h.cls);
                 it.slot = 0; it.cls = (int)h.cls; it.set = -1;
                 it.power = Mathf.RoundToInt(it.power * 1.25f);

@@ -39,7 +39,7 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s));
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s)) * Festival.IncomeMul(s);
 
         public static double Rent(State s)
         {
@@ -159,7 +159,7 @@ namespace Tavern
         public static bool Unlocked(State s, int qi) => qi == 0 || s.wins[qi - 1] > 0;
 
         public static QuestDef DefFor(State s, ActiveQuest a) =>
-            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : a.kind == 5 ? WorldBoss.Def(s) : a.kind == 6 ? PersonalFor(s, a.quest) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
+            a.kind == 1 ? BountyDef(s, a.quest) : a.kind == 2 ? FloorDef(s, a.floor) : a.kind == 3 ? (Seasons.Quest(s) ?? Reg(s).quests[0]) : a.kind == 4 ? DayTime.NightDef(s, a.quest) : a.kind == 5 ? WorldBoss.Def(s) : a.kind == 6 ? PersonalFor(s, a.quest) : a.kind == 7 ? Festival.Def(s, a.quest) : Reg(s).quests[Mathf.Clamp(a.quest, 0, 9)];
 
         public static double PartyPower(State s, QuestDef q, List<Hero> party, int meal, Mods m = null)
         {
@@ -211,6 +211,7 @@ namespace Tavern
         {
             if (s.active.Count >= Parties(s) || party.Count == 0 || party.Count > 3) return false;
             if (kind == 3 && (Seasons.Current() == null || s.seasonDay == Today())) return false;
+            if (kind == 7 && !Festival.Available(s, index)) return false;
             if (kind == 4 && !DayTime.NightAvailable(s, index)) return false;
             if (kind == 6) { var ph = s.HeroById(index); if (ph == null || !Personal.Available(ph) || !party.Contains(ph)) return false; }
             if (kind == 0 && !Unlocked(s, index)) return false;
@@ -230,6 +231,7 @@ namespace Tavern
             a.meal = meal;
             if (kind == 1) s.bountyDone |= 1 << index;
             if (kind == 3) s.seasonDay = Today();
+            if (kind == 7) Festival.Took(s, index);
             if (kind == 4) { if (s.nightKey != DayTime.NightKey) { s.nightKey = DayTime.NightKey; s.nightDone = 0; } s.nightDone |= 1 << index; }
             if (kind == 2) a.walkedIn = true; // no walking animation for expeditions
             s.active.Add(a);
@@ -348,13 +350,14 @@ namespace Tavern
                 if (r.NextDouble() < 0.25 + m.loot + MealLoot[a.meal]) Drop(s, q, res.party, r, boost, res);
                 if (q.boss) Drop(s, q, res.party, r, boost + 1, res, null, Math.Max(2, Gear.RollRarity(r, boost)));
                 // Mythic: a small chance from region bosses, better in later regions
-                if (q.boss && a.kind == 0 && r.NextDouble() < 0.04 + 0.04 * s.region) Drop(s, q, res.party, r, boost, res, null, 5);
+                if (q.boss && a.kind == 0 && r.NextDouble() < 0.02 + 0.02 * s.region) Drop(s, q, res.party, r, boost, res, null, 5);
                 if (a.kind == 0 && q.boss && s.wins[a.quest] == 1) { res.firstBossWin = true; s.legendWins++; }
                 foreach (var h in res.party) h.status = 0;
                 res.legends = Legends.Check(s);
                 s.st.questsWon++;
                 if (a.kind == 1) s.st.bounties++;
                 if (a.kind <= 1 || a.kind == 4) { var bn = Bestiary.Record(s, q); if (bn != null) res.lines.Add("<color=#E8C46A>" + bn + "</color>"); }
+                if (a.kind == 7) { Festival.AddFlakes(s, Festival.Flakes[Mathf.Clamp(a.quest, 0, 2)]); res.lines.Insert(0, "<color=#BFE6FF>+" + Festival.Flakes[Mathf.Clamp(a.quest, 0, 2)] + " Snowflakes</color>"); }
                 if (a.kind == 6) { var ph = s.HeroById(a.quest); if (ph != null) res.lines.InsertRange(0, Personal.Advance(s, ph, r)); }
                 if (a.kind == 3)
                 {
@@ -481,6 +484,8 @@ namespace Tavern
                 taps = s.taps,
                 legends = s.legends,
                 migrated = s.migrated,
+                flakes = s.flakes, flakesTotal = s.flakesTotal, festDay = s.festDay, festMask = s.festMask, giftDay = s.giftDay, giftsOpened = s.giftsOpened, festOwned = s.festOwned, festCharmYear = s.festCharmYear,
+                autoCaravans = s.autoCaravans, autoSpar = s.autoSpar, autoServe = s.autoServe, autoQuests = s.autoQuests, personalDone = s.personalDone,
                 questMaster = s.questMaster, steward = s.steward, stewardOn = s.stewardOn, stewardMask = s.stewardMask, stewardReserve = s.stewardReserve, ledger = s.ledger,
                 warp1 = s.warp1, warp4 = s.warp4, warpsUsed = s.warpsUsed, warpGift = s.warpGift, notify = s.notify, repeatDefault = s.repeatDefault,
                 mentors = s.mentors, beasts = s.beasts, beastPages = s.beastPages, weddings = s.weddings, spars = s.spars, tavernName = s.tavernName, signColor = s.signColor, emblem = s.emblem, diceWins = s.diceWins, diceGames = s.diceGames,

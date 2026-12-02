@@ -82,7 +82,9 @@ namespace Tavern
         public string name, sub;
         public Color ground, grass, sky, skyLow, roof;
         public int biome;          // 0 forest, 1 snow, 2 desert, 3 moor
-        public bool snow => biome == 1;
+        public bool frost;         // the Winter Festival covers any region in snow
+        public bool snow => biome == 1 || frost;
+        public Region Frosted() { var c = (Region)MemberwiseClone(); c.frost = true; c.ground = Pal.H("DDE6EC"); return c; }
         public string dungeon;
         public QuestDef[] quests;
         public double goldMul = 1;

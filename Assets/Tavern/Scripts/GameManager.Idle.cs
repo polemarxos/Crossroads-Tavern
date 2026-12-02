@@ -25,6 +25,8 @@ namespace Tavern
             }
             if (done.Count > 0) { Sfx.I.Play("coins", 0.4f); S.Save(); }
             foreach (var p in restarted) view.SendParty(p);
+            foreach (var g in Auto.Serve(S, null)) Toast("Served " + g);
+            if (Auto.Spar(S, null) > 0) Sfx.I.Play("hammer", 0.3f, 1.2f);
             // the steward spends spare gold, one purchase a second
             string bought = Steward.BuyOne(S);
             if (bought != null) { Toast("Steward bought: " + bought); Sfx.I.Play("hammer", 0.25f, 1.4f); }

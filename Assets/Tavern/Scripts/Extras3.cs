@@ -22,8 +22,8 @@ namespace Tavern
             return true;
         }
 
-        public static double SparCost(State s) => Math.Floor(Math.Max(100 * Sim.CM(s), Sim.Income(s) * 45));
-        public static int SparXp(State s, Hero h) => Mathf.RoundToInt(Sim.XpNeed(h.level) * (0.3f + 0.05f * s.yard));
+        public static double SparCost(State s) => Math.Floor(Math.Max(100 * Sim.CM(s), Sim.Income(s) * 120));
+        public static int SparXp(State s, Hero h) => Mathf.RoundToInt(Sim.XpNeed(h.level) * (0.25f + 0.04f * s.yard));
         public static bool CanSpar(State s, Hero h) => s.yard > 0 && h.Home && h.level < Sim.MaxLevel(s) && Clock.Now >= h.sparAt;
 
         /// <summary>A sparring session: costs gold, gives a good chunk of XP, then the hero needs an hour.</summary>
@@ -52,7 +52,7 @@ namespace Tavern
         public static readonly string[] Route = { "Forest villages", "Dwarven holds", "Desert bazaar", "Moor monasteries" };
         public static readonly string[] Goods = { "honey, wool and cheese", "ale, iron and gemstones", "spices, silk and glass", "candles, ink and old relics" };
         static readonly double[] Secs = { 3600, 7200, 14400, 28800 };
-        static readonly double[] Mul = { 1.6, 2.0, 2.6, 3.4 };
+        static readonly double[] Mul = { 1.5, 1.7, 1.95, 2.3 };
         static readonly double[] Risk = { 0.10, 0.15, 0.22, 0.30 };
 
         public static double Cost(State s) => Math.Floor(8000 * Math.Pow(3.5, s.wagons) * Sim.CM(s));
@@ -64,18 +64,19 @@ namespace Tavern
         }
 
         public static double Seconds(int route) => Secs[route];
-        public static double Invest(State s, int route) => Math.Floor(Math.Max(200 * Sim.CM(s), Sim.Income(s) * Secs[route] * 0.35));
+        public static double Invest(State s, int route) => Math.Floor(Math.Max(200 * Sim.CM(s), Sim.Income(s) * Secs[route] * 0.25));
         public static double Return(State s, int route) => Math.Floor(Invest(s, route) * Mul[route]);
         public static float RiskOf(State s, int route, bool escorted) => (float)(Risk[route] * (escorted ? 0.2 : 1.0) * Staff.LossMul(s));
         public static bool Free(State s) => s.caravans.Count < s.wagons;
 
-        public static bool Send(State s, int route, Hero escort)
+        public static bool Send(State s, int route, Hero escort, double startAt = -1)
         {
             if (!Free(s) || s.caravans.Exists(c => c.route == route)) return false;
             if (escort != null && !escort.Home) return false;
             double inv = Invest(s, route);
             if (!Sim.Pay(s, inv)) return false;
-            var c = new Caravan { route = route, start = Clock.Now, end = Clock.Now + Secs[route], invest = inv, seed = UnityEngine.Random.Range(1, 1 << 30) };
+            double t0 = startAt > 0 ? startAt : Clock.Now;
+            var c = new Caravan { route = route, start = t0, end = t0 + Secs[route], invest = inv, seed = UnityEngine.Random.Range(1, 1 << 30) };
             if (escort != null)
             {
                 c.escort = escort.id;
@@ -88,11 +89,12 @@ namespace Tavern
         /// <summary>Caravans that are home: pay out (or count the losses to bandits).</summary>
         public static void Tick(State s, double now)
         {
-            for (int i = s.caravans.Count - 1; i >= 0; i--)
+            for (int guard = 0; guard < 300; guard++)
             {
-                var c = s.caravans[i];
-                if (now < c.end) continue;
-                s.caravans.RemoveAt(i);
+                Caravan c = null;
+                foreach (var x in s.caravans) if (x.end <= now && (c == null || x.end < c.end)) c = x;
+                if (c == null) break;
+                s.caravans.Remove(c);
                 var r = new System.Random(c.seed);
                 var esc = c.escort != 0 ? s.HeroById(c.escort) : null;
                 double back = Math.Floor(c.invest * Mul[c.route] * (0.9 + r.NextDouble() * 0.25));
@@ -111,6 +113,12 @@ namespace Tavern
                 if (esc != null) Sim.AddXp(s, esc, 40 + 60 * c.route * (1 + s.region));
                 s.st.caravans++;
                 Rank.Add(s, 10 + 10 * c.route);
+                // auto-caravans: the wagon goes straight back out on the same road (the guard too, if home)
+                if (s.autoCaravans && s.gold - Invest(s, c.route) >= (s.steward ? Steward.Reserve(s) : 0))
+                {
+                    if (esc != null && !esc.Home) esc = null;
+                    if (Send(s, c.route, esc, c.end)) msg += ". It set out again";
+                }
                 Sim.News.Add(msg + ".");
             }
         }

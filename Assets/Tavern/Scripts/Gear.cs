@@ -37,7 +37,7 @@ namespace Tavern
     {
         public static readonly string[] RarityName = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" };
         public static readonly string[] RarityHex = { "D8D8D8", "8CE07A", "6FB7FF", "C58CFF", "FFB347", "FF4D6D" };
-        static readonly float[] RarityMul = { 1f, 1.2f, 1.45f, 1.75f, 2.2f, 2.9f };
+        public static readonly float[] RarityMul = { 1f, 1.2f, 1.45f, 1.75f, 2.2f, 2.9f };
         static readonly int[] AffixCount = { 0, 1, 1, 2, 3, 4 };
         public static readonly string[] SlotName = { "Weapon", "Armor", "Trinket" };
 

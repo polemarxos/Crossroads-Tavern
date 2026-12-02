@@ -533,7 +533,7 @@ namespace Tavern
             var r = new System.Random((int)(slot % int.MaxValue) * 7919 + s.region);
             double x = r.NextDouble();
             bool cold = Sim.Reg(s).snow || (Seasons.Current() != null && Seasons.Current().name == "Winter Feast");
-            bool dry = Sim.Reg(s).biome == 2;
+            bool dry = Sim.Reg(s).biome == 2 && !Festival.Active;
             if (x < 0.42) return Wx.Clear;
             if (x < 0.62) return Wx.Cloudy;
             if (x < 0.80) return dry ? Wx.Clear : cold ? Wx.Snow : Wx.Rain;

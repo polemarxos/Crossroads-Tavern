@@ -18,6 +18,7 @@ namespace Tavern
             y = Section(y + 4, "World boss", "this week, together with every innkeeper");
             y = BossCard(y);
             y = PersonalSection(y);
+            y = FestivalSection(y);
 
             var se = Seasons.Current();
             if (se != null)
@@ -218,8 +219,10 @@ namespace Tavern
                 y += h + 10;
             }
 
+            y = FestivalStall(y);
             y = DiceSection(y);
             y = IdleTavernSection(y);
+            y = AutoToggles(y);
 
             y = Section(y + 6, "Upgrades");
             int bl = S.bar;

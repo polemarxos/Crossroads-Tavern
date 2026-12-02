@@ -252,5 +252,8 @@ namespace Tavern
                 confettiV.Add(new Vector3(Random.Range(-2.5f, 2.5f), Random.Range(2f, 5f), Random.Range(-2.5f, 1f)));
             }
         }
+
+        /// <summary>Rebuilds the seasonal decorations (after buying from the festival stall).</summary>
+        public void RefreshFestival() { seasonKey = -3; }
 }
 }

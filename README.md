@@ -4,7 +4,7 @@ An idle tavern-management game for Android, built in Unity.
 
 You run an inn where roads meet. Adventurers come to rest, eat and drink. Then you send them out on quests. While you're away they fight, explore and loot, and they come back with gold, gear and stories. You spend what they bring on a better tavern, and a better tavern brings in better heroes.
 
-> **Status:** v0.9.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
+> **Status:** v0.10.0. Every push to `main` builds an APK with GitHub Actions (GameCI) and publishes it as a GitHub Release.
 
 ---
 
@@ -60,6 +60,9 @@ Five classes (Warrior, Ranger, Mage, Cleric, Rogue) with male and female heroes.
 
 ### 💤 Idle: Quest Master, Steward, Counting House
 Parties can repeat quests on their own while the game is closed, a steward buys upgrades with spare gold, the counting house raises offline earnings to 100% for up to 2 days, hourglasses skip time, and phone notifications tell you when parties and caravans are back.
+
+### ❄️ Winter Festival
+From 25 November to 7 January the island is snowed in: a gift every day, three festive quests that pay Snowflakes, and a festival stall with a Yule Tree, a Frost Sculpture and a Mythic charm.
 
 ### 🗺️ Bounties & Expeditions
 Three daily bounties with modifiers (Elite, Swift, Golden, Relic Hunt), and a dungeon per region: clear floor after floor, then go deeper or bring the loot home.

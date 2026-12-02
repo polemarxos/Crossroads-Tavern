@@ -38,6 +38,7 @@ namespace Tavern
                 double back = a.end;
                 var res = Sim.Resolve(s, a);
                 results.Add(res);
+                s.autoQuests++;
                 foreach (var h in res.party) if (s.heroes.Contains(h)) Gear.AutoEquip(s, h);
                 if (rep != null)
                 {
@@ -107,6 +108,40 @@ namespace Tavern
         }
     }
 
+    // ================================================================== the rest of the automation
+    public static class Auto
+    {
+        static double Keep(State s) => s.steward ? Steward.Reserve(s) : 0;
+
+        /// <summary>Heroes spar as soon as their hour is up (if the gold is there).</summary>
+        public static int Spar(State s, AwayReport rep)
+        {
+            if (!s.autoSpar || s.yard <= 0) return 0;
+            int n = 0, ups = 0;
+            foreach (var h in s.heroes.ToArray())
+                if (Yard.CanSpar(s, h) && s.gold - Yard.SparCost(s) >= Keep(s)) { int u = Yard.Spar(s, h); if (u >= 0) { n++; ups += u; } }
+            if (rep != null && n > 0) { rep.levels += ups; rep.lines.Add(n + " hero" + (n == 1 ? "" : "es") + " sparred in the yard."); }
+            return n;
+        }
+
+        /// <summary>Serves guests whose wish can be met: meals, fine dining, trophies and the tab (not escorts).</summary>
+        public static List<string> Serve(State s, AwayReport rep)
+        {
+            var got = new List<string>();
+            if (!s.autoServe) return got;
+            foreach (var r in s.requests.ToArray())
+            {
+                if (r.kind == 1 || !Sim.CanFulfil(s, r)) continue;
+                if (r.kind == 4 && s.gold - r.cost < Keep(s)) continue;
+                string who = r.who;
+                var res = Sim.Fulfil(s, r);
+                if (res != null) got.Add(who + ": " + res);
+            }
+            if (rep != null && got.Count > 0) rep.lines.Add("Served " + got.Count + " guest" + (got.Count == 1 ? "" : "s") + ".");
+            return got;
+        }
+    }
+
     // ================================================================== counting house (offline earnings)
     public static class Ledger
     {
@@ -147,6 +182,8 @@ namespace Tavern
             Caravans.Tick(s, now);
             rep.lines.AddRange(News);
             News.Clear();
+            Auto.Serve(s, rep);
+            Auto.Spar(s, rep);
             Steward.BuyAll(s, rep);
             return rep;
         }

@@ -1195,9 +1195,32 @@ namespace Tavern
                     }
                     if (!Sim.Reg(S).snow)
                         Bx(mb, new Vector3(-W / 2 - Wall - 0.8f, top + 4.0f, D * 0.42f), new Vector3(W / 2 + Wall + 0.8f, top + 4.5f, D * 0.62f), Color.white);
-                    // a little decorated tree by the door
-                    Kit.PineTree(mb, Kit.TRS(new Vector3(-6.4f, 0, 3.6f), 0, 0.7f), 42);
-                    for (int k = 0; k < 6; k++) { var bp = new Vector3(-6.4f + Mathf.Cos(k) * 0.5f, 0.9f + k * 0.25f, 3.6f + Mathf.Sin(k) * 0.5f); var g = Glow(seasonT, bp, 0.25f, lights[k % 4], false); seasonLights.Add(new KeyValuePair<Transform, float>(g, k)); }
+                    // a decorated tree by the door: the Yule Tree from the festival stall is bigger and has a star
+                    bool yule = (S.festOwned & 1) != 0;
+                    float ts = yule ? 1.15f : 0.7f;
+                    Kit.PineTree(mb, Kit.TRS(new Vector3(-6.4f, 0, 3.6f), 0, ts), 42);
+                    int nb = yule ? 14 : 6;
+                    for (int k = 0; k < nb; k++) { float f = k / (float)nb; var bp = new Vector3(-6.4f + Mathf.Cos(k * 2.1f) * (0.75f - f * 0.5f) * ts / 0.7f * 0.7f, (0.9f + f * 1.5f) * ts / 0.7f, 3.6f + Mathf.Sin(k * 2.1f) * (0.75f - f * 0.5f) * ts / 0.7f * 0.7f); var g = Glow(seasonT, bp, 0.25f, lights[k % 4], false); seasonLights.Add(new KeyValuePair<Transform, float>(g, k)); }
+                    if (yule)
+                    {
+                        var sp = new Vector3(-6.4f, 3.55f * ts / 1.15f + 0.3f, 3.6f);
+                        Kit.Ico(mb, Kit.TRS(sp, Quaternion.identity, Vector3.one * 0.18f), 0, Pal.H("FFD36B"), 0f, 0.02f, 50);
+                        Glow(seasonT, sp, 0.9f, Pal.H("FFE7A0"), true);
+                        for (int k = 0; k < 3; k++) Kit.Box(mb, Matrix4x4.Translate(new Vector3(-6.0f - k * 0.45f, 0.14f, 3.0f + (k % 2) * 0.3f)), new Vector3(0.28f, 0.28f, 0.28f), new[] { Pal.H("C8483A"), Pal.H("3E7A4A"), Pal.H("2B3A67") }[k]);
+                    }
+                    if ((S.festOwned & 2) != 0)
+                    {
+                        // the ice knight: a sculpted figure on a plinth
+                        Color ice = new Color(0.78f, 0.92f, 1f), iceD = new Color(0.62f, 0.8f, 0.95f);
+                        var kp = new Vector3(-6.7f, 0, -0.9f);
+                        Kit.Box(mb, Matrix4x4.Translate(kp + Vector3.up * 0.15f), new Vector3(0.8f, 0.3f, 0.8f), iceD);
+                        Kit.Box(mb, Matrix4x4.Translate(kp + Vector3.up * 0.75f), new Vector3(0.42f, 0.9f, 0.3f), ice);
+                        Kit.Ico(mb, Kit.TRS(kp + Vector3.up * 1.4f, Quaternion.identity, Vector3.one * 0.2f), 1, ice, 0.03f, 0.03f, 51);
+                        Kit.Cone(mb, Matrix4x4.Translate(kp + Vector3.up * 1.5f), 6, 0.2f, 0.05f, 0.3f, iceD, 0.03f, 52);
+                        Kit.Box(mb, Kit.TRS(kp + new Vector3(0.32f, 1.0f, -0.12f), Quaternion.Euler(0, 0, -12), Vector3.one), new Vector3(0.06f, 1.2f, 0.04f), ice);
+                        Kit.Box(mb, Matrix4x4.Translate(kp + new Vector3(-0.3f, 0.8f, -0.12f)), new Vector3(0.08f, 0.5f, 0.36f), iceD);
+                        Glow(seasonT, kp + Vector3.up * 0.9f, 1.2f, new Color(0.6f, 0.85f, 1f, 0.5f), true);
+                    }
                     break;
                 case "All Hallows":
                 case "Harvest Moon":
@@ -1376,10 +1399,11 @@ namespace Tavern
             var s = S;
             float dt = Time.deltaTime;
 
-            if (regionKey != s.region)
+            int rk = s.region + (Festival.Active ? 100 : 0);
+            if (regionKey != rk)
             {
-                regionKey = s.region;
-                BuildWorld(Regions.Get(s.region));
+                regionKey = rk;
+                BuildWorld(Festival.Active ? Regions.Get(s.region).Frosted() : Regions.Get(s.region));
                 commonKey = kitchenKey = cellarKey = boardKey = -1;
                 for (int i = 0; i < roomKey.Length; i++) roomKey[i] = int.MinValue;
             }
