@@ -76,13 +76,12 @@ namespace Tavern
         float LegendsTab(float y)
         {
             var reg = Sim.Reg(S);
-            var next = Regions.Get(Sim.NextRegion(S));
-            string body = "Sell everything and open a new tavern" + (next != reg ? " at the <b>" + next.name + "</b> (" + next.sub.ToLower() + ")" : " here, with a bigger reputation") +
-                ". You keep Reputation (+10% gold each), Legends, tavern rank, achievements, decorations, and your best hero with their gear.";
-            string state = Sim.CanSell(S)
-                ? "You'd gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (from " + Num.F(S.runGold) + " gold earned)."
-                : "<color=#FF9A6B>Defeat <b>" + reg.quests[9].name + "</b> to make your tavern famous enough to sell.</color> Reputation now: <b>" + S.rep + "</b>";
-            Card("sell", y, "trophy", "Sell the Tavern", new[] { body, state, Sim.CanSell(S) ? Gap(72) : null }, 10, out float h);
+            var lines = PrestigeLines(false);
+            lines.Insert(0, Sim.CanSell(S)
+                ? "<color=#9BE07A><b>Ready!</b></color> Sell everything and start again, stronger."
+                : "<color=#FF9A6B>Locked: defeat <b>" + reg.quests[9].name + "</b> (quest 10) to make your tavern famous enough to sell.</color> If you sold now you would get:");
+            if (Sim.CanSell(S)) lines.Add(Gap(72));
+            Card("sell", y, "trophy", "Sell the Tavern  ·  Reputation " + S.rep, lines.ToArray(), 10, out float h);
             if (Sim.CanSell(S) && Btn(L(84, Slot("sell", 0), LW - 120, 70), "Sell the tavern")) confirmSell = true;
             y += h + 12;
 
@@ -134,14 +133,14 @@ namespace Tavern
             y = Section(y, "How to run a tavern");
             string[] help =
             {
-                "Gold flows in all the time. While the game is closed you earn 60% of it, for up to 8 hours.",
+                "Gold flows in all the time. While the game is closed you earn part of it (60% for 8 hours; the Counting House raises both).",
                 "Quests are the best source of gold and the only source of gear. Bounties change every day, and festivals bring a special daily quest.",
                 "Adventurers wait at the door: hire the ones you like into free rooms. Better rooms bring stronger ones, and heroes resting at home slowly gain XP.",
                 "Guest requests: guests in the common room ask for meals, an escort, a trophy, or offer an heirloom. Serve them in Tavern for rewards.",
                 "Equip weapons, armour and trinkets on heroes. Wear 2 or 3 pieces of a set for a bonus. Sell or salvage the rest, and upgrade the best at the blacksmith.",
                 "Heroes learn a skill at levels 5, 10, 15, 20 and 25, may bring home a pet, and grow bonds (or rivalries) with the heroes they quest with.",
                 "A failed quest wounds the party. If it was too hard for them, heroes can die.",
-                "Slay the region boss, then sell the tavern for Reputation and move on.",
+                "Slay the region boss (quest 10), then sell the tavern (More › Legends): you get Reputation (+10% gold forever per point), move to a richer region with a higher level cap, and keep your best hero, Legends, rank, decorations and your helpers.",
             };
             foreach (var l in help) y += Txt(24, y, LW - 48, "•  " + l, sBody) + 10;
             y += 10;

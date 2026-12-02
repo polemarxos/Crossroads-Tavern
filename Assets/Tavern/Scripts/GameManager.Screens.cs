@@ -13,6 +13,7 @@ namespace Tavern
             float y = BeginPanel("Quest Board", reg.name + "  ·  parties out " + S.active.Count + " / " + Sim.Parties(S), "quest");
 
             y = IdleQuestSection(y);
+            y = PrestigeTeaser(y);
             y = Section(y, "Story", Sim.Reg(S).name);
             y = StoryCard(y);
             y = Section(y + 4, "World boss", "this week, together with every innkeeper");

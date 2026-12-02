@@ -657,12 +657,14 @@ namespace Tavern
 
         void SellDialog()
         {
-            float h = 560;
+            var lines = PrestigeLines(false);
+            var st = TextStyle(fBody, 20, TextAnchor.UpperCenter);
+            float listH = 0;
+            foreach (var l in lines) listH += st.CalcHeight(new GUIContent(l), (VW - 140) * ui) / ui + 8;
+            float h = Mathf.Min(VH - TopInset - 40, 330 + listH);
             DialogBox(h, out float y, "Sell the tavern?", "trophy");
-            var keep = Sim.BestHero(S);
-            float ty = DT(y + 170, "Gold, rooms, upgrades, heroes and the stash are sold.");
-            ty = DT(ty, "You gain <color=#FFD36B><b>+" + Sim.RepGain(S) + " Reputation</b></color> (total " + (S.rep + Sim.RepGain(S)) + ": +" + ((S.rep + Sim.RepGain(S)) * 10) + "% gold).");
-            ty = DT(ty, "Legends, rank, achievements and decorations stay." + (keep != null ? " <b>" + keep.Name + "</b> comes with you, gear and all." : ""), TextStyle(fBody, 20, TextAnchor.UpperCenter, cMuted));
+            float ty = y + 120;
+            foreach (var l in lines) ty = DT(ty, l, st);
             float bw = (VW - 140 - 20) / 2;
             if (Btn(R(70, y + h - 110, bw, 84), "Cancel", sBtnOff)) confirmSell = false;
             if (Btn(R(90 + bw, y + h - 110, bw, 84), "Sell")) DoSell();
