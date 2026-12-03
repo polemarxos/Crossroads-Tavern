@@ -214,14 +214,15 @@ namespace Tavern
         void GearScreen()
         {
             float y = BeginPanel("Gear", "Stash " + Gear.StashCount(S) + "/" + Gear.Cap(S) + "  ·  scrap " + S.scrap + "  ·  blacksmith " + (S.smith > 0 ? "Lv " + S.smith : "not built"), "gear");
-            string[] tabs = { "Stash", "Blacksmith", Sim.MerchantHere(S) ? "Merchant ★" : "Merchant" };
-            float tw = (LW - 28) / 3;
-            for (int t = 0; t < 3; t++)
+            string[] tabs = { "Stash", "Blacksmith", Sim.MerchantHere(S) ? "Merchant ★" : "Merchant", "Bazaar" };
+            float tw = (LW - 38) / 4;
+            for (int t = 0; t < 4; t++)
                 if (Btn(L(4 + t * (tw + 10), y, tw, 60), tabs[t], gearTab == t ? sTabOn : sTabOff)) { gearTab = t; scroll = 0; }
             y += 76;
             if (gearTab == 0) y = StashTab(y);
             else if (gearTab == 1) y = SmithTab(y);
-            else y = MerchantTab(y);
+            else if (gearTab == 2) y = MerchantTab(y);
+            else y = BazaarTab(y);
             EndPanel(y);
         }
 

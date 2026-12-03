@@ -39,7 +39,7 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s)) * Festival.IncomeMul(s);
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s)) * Festival.IncomeMul(s) * Treasury.GoldMul(s);
 
         public static double Rent(State s)
         {
@@ -485,6 +485,7 @@ namespace Tavern
                 legends = s.legends,
                 migrated = s.migrated,
                 flakes = s.flakes, flakesTotal = s.flakesTotal, festDay = s.festDay, festMask = s.festMask, giftDay = s.giftDay, giftsOpened = s.giftsOpened, festOwned = s.festOwned, festCharmYear = s.festCharmYear,
+                treasury = s.treasury, donated = s.donated,
                 autoCaravans = s.autoCaravans, autoSpar = s.autoSpar, autoServe = s.autoServe, autoQuests = s.autoQuests, personalDone = s.personalDone,
                 questMaster = s.questMaster, steward = s.steward, stewardOn = s.stewardOn, stewardMask = s.stewardMask, stewardReserve = s.stewardReserve, ledger = s.ledger,
                 warp1 = s.warp1, warp4 = s.warp4, warpsUsed = s.warpsUsed, warpGift = s.warpGift, notify = s.notify, repeatDefault = s.repeatDefault,

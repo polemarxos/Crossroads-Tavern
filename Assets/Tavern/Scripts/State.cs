@@ -154,6 +154,11 @@ namespace Tavern
         public List<int> repeatRoutes = new List<int>();
         public int autoQuests, personalDone;
 
+        // ---- 0.12.0: gold sinks ----
+        public int[] treasury = new int[4];
+        public int donated, bazaarDay, bazaarMask, bazaarSpent;
+        public List<Item> bazaarGear = new List<Item>();
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -201,6 +206,8 @@ namespace Tavern
             if (caravans == null) caravans = new List<Caravan>();
             if (beasts == null) beasts = new List<Beast>();
             if (repeatRoutes == null) repeatRoutes = new List<int>();
+            if (treasury == null || treasury.Length < 4) { var t = new int[4]; if (treasury != null) Array.Copy(treasury, t, treasury.Length); treasury = t; }
+            if (bazaarGear == null) bazaarGear = new List<Item>();
             if (!warpGift) { warpGift = true; warp1 += 3; warp4 += 1; }   // a welcome gift for the idle update
             foreach (var h in heroes) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
             foreach (var h in candidates) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
