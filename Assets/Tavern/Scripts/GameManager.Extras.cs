@@ -405,7 +405,7 @@ namespace Tavern
             if (Btn(L(4, y, LW - 8, 66), "Auto-equip all heroes", sBtnG))
             {
                 int n = Gear.AutoEquipAll(S);
-                Toast(n > 0 ? "Gear shared out: the strongest heroes picked first (" + n + " items moved)." : "Everyone already wears the best gear they can.");
+                Toast(n > 0 ? "Gear shared out, strongest heroes first: " + n + " item" + (n == 1 ? "" : "s") + " and horses equipped." : "Everyone already wears the best gear in the stash.");
                 Sfx.I.Play("hammer", 0.4f); S.Save();
             }
             return y + 76;

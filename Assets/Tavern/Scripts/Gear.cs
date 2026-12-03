@@ -192,22 +192,21 @@ namespace Tavern
         }
 
         /// <summary>
-        /// Re-gears every hero at home: their gear goes back to the stash, then the strongest hero picks first.
-        /// Heroes on a quest keep what they wear. Free horses go to the strongest riders without a better one.
-        /// Returns how many items changed hands.
+        /// Gives every hero (at home or away, like the per-hero button) the best gear in the stash, strongest hero first,
+        /// and free horses to the strongest riders. Nobody loses gear. Returns how many items and horses changed hands.
         /// </summary>
         public static int AutoEquipAll(State s)
         {
-            var home = s.heroes.FindAll(h => h.Home);
-            home.Sort((a, b) => Sim.BasePower(s, b).CompareTo(Sim.BasePower(s, a)));
+            var all = new List<Hero>(s.heroes);
+            all.Sort((a, b) => Sim.BasePower(s, b).CompareTo(Sim.BasePower(s, a)));
             var before = new Dictionary<int, int>();
             foreach (var it in s.items) before[it.id] = it.owner;
-            foreach (var h in home) Unequip(s, h);
-            foreach (var h in home) AutoEquip(s, h);
-            if (s.stable > 0) foreach (var h in home) Stable.AutoRide(s, h);
+            foreach (var h in all) AutoEquip(s, h);
+            int horses = 0;
+            if (s.stable > 0) foreach (var h in all) if (Stable.AutoRide(s, h) != null) horses++;
             int changed = 0;
             foreach (var it in s.items) if (before.TryGetValue(it.id, out int o) && o != it.owner) changed++;
-            return changed;
+            return changed + horses;
         }
 
         public static int StashCount(State s)
