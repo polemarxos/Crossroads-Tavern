@@ -399,5 +399,16 @@ namespace Tavern
             }
             return y + ch + 10;
         }
+
+        float AutoAllButton(float y)
+        {
+            if (Btn(L(4, y, LW - 8, 66), "Auto-equip all heroes", sBtnG))
+            {
+                int n = Gear.AutoEquipAll(S);
+                Toast(n > 0 ? "Gear shared out: the strongest heroes picked first (" + n + " items moved)." : "Everyone already wears the best gear they can.");
+                Sfx.I.Play("hammer", 0.4f); S.Save();
+            }
+            return y + 76;
+        }
 }
 }

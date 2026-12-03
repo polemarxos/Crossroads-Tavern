@@ -141,6 +141,7 @@ namespace Tavern
         public static double Value(State s, Item it) => Math.Floor(it.Power * 6 * Math.Pow(1 + it.rarity, 1.5) * (1 + 0.5 * it.up));
         public static int Scrap(Item it) => (1 + it.rarity) * (1 + it.rarity) + it.up;
         public static int MaxUp(State s) => s.smith * 2;
+        public static int MaxUpEver => Sim.MaxSmith * 2;
         public static double UpGold(State s, Item it) => Math.Floor(Value(s, it) * 0.5 * Math.Pow(it.up + 1, 1.4) + 20);
         public static int UpScrap(Item it) => 2 * (it.up + 1) * (1 + it.rarity);
         public static double ReforgeGold(State s, Item it) => Math.Floor(Value(s, it) * 0.8 + 50);
@@ -188,6 +189,25 @@ namespace Tavern
                     if (it.owner == 0 && it.slot == sl && Fits(it, h) && (best == null || Score(it) > Score(best))) best = it;
                 if (best != null && best.owner == 0) Equip(s, h, best);
             }
+        }
+
+        /// <summary>
+        /// Re-gears every hero at home: their gear goes back to the stash, then the strongest hero picks first.
+        /// Heroes on a quest keep what they wear. Free horses go to the strongest riders without a better one.
+        /// Returns how many items changed hands.
+        /// </summary>
+        public static int AutoEquipAll(State s)
+        {
+            var home = s.heroes.FindAll(h => h.Home);
+            home.Sort((a, b) => Sim.BasePower(s, b).CompareTo(Sim.BasePower(s, a)));
+            var before = new Dictionary<int, int>();
+            foreach (var it in s.items) before[it.id] = it.owner;
+            foreach (var h in home) Unequip(s, h);
+            foreach (var h in home) AutoEquip(s, h);
+            if (s.stable > 0) foreach (var h in home) Stable.AutoRide(s, h);
+            int changed = 0;
+            foreach (var it in s.items) if (before.TryGetValue(it.id, out int o) && o != it.owner) changed++;
+            return changed;
         }
 
         public static int StashCount(State s)

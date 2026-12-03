@@ -39,6 +39,7 @@ namespace Tavern
             if (free < 0 && S.candidates.Count > 0) y += Txt(20, y, LW - 40, "<color=#FF9A6B>All rooms are taken. Build a room or dismiss a hero to hire.</color>", sSmall) + 10;
 
             y = Section(y + 6, "Your heroes");
+            if (S.heroes.Count > 0) y = AutoAllButton(y);
             if (S.heroes.Count == 0) y += Txt(20, y, LW - 40, "No heroes yet. Hire one at the door.", sSmall) + 12;
             foreach (var h in S.heroes)
             {
@@ -236,13 +237,15 @@ namespace Tavern
             string who = OwnerName(it);
             string kind = Gear.SlotName[it.slot] + (it.slot == 0 ? " · " + ClassInfo.Name((HeroClass)it.cls) : "") + " · " + Gear.RarityName[it.rarity] + (who != null ? " · worn by <b>" + who + "</b>" : "");
             string ic = it.slot == 0 ? ClassIcon((HeroClass)it.cls) : it.slot == 1 ? "hero" : "star";
-            return Card(key, y, ic, Gear.Colored(it), new[] { kind, Gear.Stats(it) }, rightW, out h, null, null, 110);
+            string lvl = "<color=#C9B79A>Upgrade <b>+" + it.up + "</b> of +" + Mathf.Max(Gear.MaxUp(S), it.up) + (Gear.MaxUp(S) < Gear.MaxUpEver ? " now · +" + Gear.MaxUpEver + " with a Lv " + Sim.MaxSmith + " blacksmith" : " (max)") + "</color>";
+            return Card(key, y, ic, Gear.Colored(it), new[] { kind, Gear.Stats(it), lvl }, rightW, out h, null, null, 110);
         }
 
         float StashTab(float y)
         {
             var list = S.items.FindAll(it => it.owner == 0);
             list.Sort((a, b) => b.rarity != a.rarity ? b.rarity.CompareTo(a.rarity) : b.Power.CompareTo(a.Power));
+            if (S.heroes.Count > 0) y = AutoAllButton(y);
             if (list.Count == 0) return y + Txt(20, y, LW - 40, "The stash is empty. Every won quest brings gear home. Equip it on your heroes.", sSmall) + 12;
             if (Btn(L(4, y, LW - 8, 62), "Salvage all common gear", sBtnDark))
             {
@@ -266,7 +269,7 @@ namespace Tavern
         {
             if (S.smith <= 0)
                 return y + Txt(20, y, LW - 40, "Build the blacksmith in Tavern to upgrade your gear (+12% power and stronger bonuses per level) and, from level 2, reforge bonus stats.", sBody) + 12;
-            y += Txt(20, y, LW - 40, "Upgrades up to <b>+" + Gear.MaxUp(S) + "</b>." + (S.smith >= 2 ? " Reforging rerolls bonus stats." : " Reforging unlocks at blacksmith Lv 2.") + " Salvage spare gear for scrap.", sSmall) + 12;
+            y += Txt(20, y, LW - 40, "Your blacksmith (Lv " + S.smith + ") upgrades gear up to <b>+" + Gear.MaxUp(S) + "</b>. Each blacksmith level adds +2, up to <b>+" + Gear.MaxUpEver + "</b> at Lv " + Sim.MaxSmith + ". Every upgrade gives +12% power and stronger bonus stats." + (S.smith >= 2 ? " Reforging rerolls bonus stats." : " Reforging unlocks at blacksmith Lv 2.") + " Rarity goes Common, Uncommon, Rare, Epic, Legendary, <color=#FF4D6D>Mythic</color>.", sSmall) + 12;
             var list = new List<Item>(S.items);
             list.Sort((a, b) => (b.owner != 0) != (a.owner != 0) ? (b.owner != 0 ? 1 : -1) : Gear.Score(b).CompareTo(Gear.Score(a)));
             foreach (var it in list)
