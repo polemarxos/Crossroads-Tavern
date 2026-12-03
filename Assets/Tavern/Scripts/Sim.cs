@@ -104,7 +104,7 @@ namespace Tavern
         }
 
         public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul * Staff.TipMul(s);
-        public static int Parties(State s) => s.board + Rank.ExtraBoard(s);
+        public static int Parties(State s) => s.board + Rank.ExtraBoard(s) + Wonders.ExtraParty(s);
 
         // ---------------- heroes ----------------
         public static int MaxLevel(State s) => 30 + s.region * 20;
@@ -350,7 +350,7 @@ namespace Tavern
                 if (r.NextDouble() < 0.25 + m.loot + MealLoot[a.meal]) Drop(s, q, res.party, r, boost, res);
                 if (q.boss) Drop(s, q, res.party, r, boost + 1, res, null, Math.Max(2, Gear.RollRarity(r, boost)));
                 // Mythic: a small chance from region bosses, better in later regions
-                if (q.boss && a.kind == 0 && r.NextDouble() < 0.02 + 0.02 * s.region) Drop(s, q, res.party, r, boost, res, null, 5);
+                if (q.boss && a.kind == 0 && r.NextDouble() < 0.02 + 0.02 * s.region + Wonders.MythicBonus(s)) Drop(s, q, res.party, r, boost, res, null, 5);
                 if (a.kind == 0 && q.boss && s.wins[a.quest] == 1) { res.firstBossWin = true; s.legendWins++; }
                 foreach (var h in res.party) h.status = 0;
                 res.legends = Legends.Check(s);
@@ -435,6 +435,7 @@ namespace Tavern
             }
             TickExtras(s, now);
             Caravans.Tick(s, now);
+            Wonders.Tick(s, now);
         }
 
         /// <summary>Gold earned while the app was closed (capped at 8 hours, at 60% efficiency).</summary>

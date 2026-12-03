@@ -180,6 +180,8 @@ namespace Tavern
             foreach (var r in qm) rep.gold += r.gold;
             News.Clear();
             Caravans.Tick(s, now);
+            Wonders.Tick(s, now);
+            if (Wonders.DailyGlass(s)) News.Add("The Wizard Tower made you a 1-hour hourglass.");
             rep.lines.AddRange(News);
             News.Clear();
             Auto.Serve(s, rep);
@@ -203,6 +205,7 @@ namespace Tavern
             rep.levels += RestLevelUps.Count;
             foreach (var a in s.active) { a.start -= seconds; a.end -= seconds; }
             foreach (var c in s.caravans) { c.start -= seconds; c.end -= seconds; }
+            if (s.wonderBuild >= 0) { s.wonderStart -= seconds; s.wonderEnd -= seconds; }
             s.buffUntil -= seconds;
             return rep;
         }

@@ -379,6 +379,8 @@ namespace Tavern
             if (WorldTag(view.BoardPoint, ret ? "<b>Party back!</b>" : "<b>Quest board</b>", "quest", ret)) Open(Screen2.Quests);
             if (S.candidates.Count > 0 && Sim.FreeRoom(S) >= 0)
                 if (WorldTag(view.DoorPoint, "<b>" + S.candidates.Count + " at the door</b>", "hero", true)) Open(Screen2.Heroes);
+            for (int w = 0; w < Wonders.Count; w++)
+                if ((Wonders.Lv(S, w) > 0 || S.wonderBuild == w) && WorldTag(view.WonderPoint(w), "<b>" + Wonders.Name[w] + "</b>" + (S.wonderBuild == w ? " · building" : " · " + Wonders.Lv(S, w) + "/5"), Wonders.Icon[w], false)) Open(Screen2.Tavern);
             if (S.yard > 0 && WorldTag(view.YardPoint, "<b>Training Yard</b> · Lv " + S.yard, "dummy", false)) Open(Screen2.Tavern);
             if (WorldTag(view.StablePoint, S.stable > 0 ? "<b>Stable</b> · " + S.horses.Count + " horses" : "<b>Build a stable</b>", "star", false)) Open(Screen2.Tavern);
             if (S.smith > 0) if (WorldTag(view.SmithPoint, "<b>Blacksmith</b> · Lv " + S.smith, "scrap", false)) { Open(Screen2.Gear); gearTab = 1; }

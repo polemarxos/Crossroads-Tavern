@@ -302,7 +302,7 @@ namespace Tavern
 
         float CaravanSection(float y)
         {
-            y = Section(y + 6, "Trade Caravans", S.wagons > 0 ? S.caravans.Count + "/" + S.wagons + " wagons on the road" : "trade with far markets");
+            y = Section(y + 6, "Trade Caravans", S.wagons > 0 ? S.caravans.Count + "/" + Caravans.Wagons(S) + " wagons on the road" : "trade with far markets");
             y = UpgradeCard("wagons", y, "wagon", S.wagons <= 0 ? "Build a Caravan Yard" : "Caravan Yard  ·  " + S.wagons + "/" + Caravans.MaxLevel + " wagons",
                 S.wagons <= 0 ? "Load a wagon with gold and goods and send it to a far market. It comes back with more gold, scrap and sometimes rare wares. Beware of bandits."
                               : "One more wagon per level: run several routes at once.",
@@ -324,7 +324,7 @@ namespace Tavern
             var guard = EscortFor();
             for (int r = 0; r < Caravans.Route.Length; r++)
             {
-                if (S.caravans.Exists(c => c.route == r)) continue;
+                if (!Caravans.RouteOpen(S, r) || S.caravans.Exists(c => c.route == r)) continue;
                 double inv = Caravans.Invest(S, r);
                 bool can = Caravans.Free(S) && S.gold >= inv;
                 Card("route" + r, y, "wagon", Caravans.Route[r], new[]

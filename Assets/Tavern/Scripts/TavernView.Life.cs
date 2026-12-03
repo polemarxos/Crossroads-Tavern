@@ -17,7 +17,7 @@ namespace Tavern
 
         void UpdateLife(float dt)
         {
-            if (stableT == null) stableT = Child(world, "Stable");
+            if (stableT == null) { stableT = Child(world, "Stable"); stableKey = -1; }   // the world was rebuilt
             int sk = S.stable * 1000 + S.horses.Count * 10 + S.region;
             foreach (var x in S.horses) sk += x.breed * 7 + x.id;
             if (sk != stableKey) { stableKey = sk; BuildStable(); }

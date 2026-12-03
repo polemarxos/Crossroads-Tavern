@@ -224,6 +224,7 @@ namespace Tavern
             y = DiceSection(y);
             y = IdleTavernSection(y);
             y = AutoToggles(y);
+            y = WondersSection(y);
             y = TreasurySection(y);
 
             y = Section(y + 6, "Upgrades");

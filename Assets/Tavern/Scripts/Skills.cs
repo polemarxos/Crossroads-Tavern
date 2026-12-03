@@ -136,7 +136,10 @@ namespace Tavern
             Stable.Apply(s, party, m);
             m.xp += Mentors.Xp(s);
             m.gold += Bestiary.Gold(s);
-            m.partyPower += Festival.Power(s) + Treasury.Power(s);
+            m.partyPower += Festival.Power(s) + Treasury.Power(s) + Wonders.Power(s);
+            m.deathMul *= Wonders.DeathMul(s);
+            m.healMul *= Wonders.HealMul(s);
+            m.xp += Wonders.Xp(s);
             m.time += Treasury.Speed(s);
             m.loot += Treasury.Loot(s);
             m.gold += (float)(Treasury.GoldMul(s) - 1.0);

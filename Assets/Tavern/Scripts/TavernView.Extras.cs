@@ -113,7 +113,8 @@ namespace Tavern
 
         void UpdateExtras(float dt)
         {
-            if (S.yard != yardKey) { yardKey = S.yard; BuildYard(); }
+            if (S.yard != yardKey || (S.yard > 0 && yardT == null)) { yardKey = S.yard; BuildYard(); }
+            UpdateWonders();
             // two heroes sparring in the yard while anyone is home
             if (sparA != null)
             {

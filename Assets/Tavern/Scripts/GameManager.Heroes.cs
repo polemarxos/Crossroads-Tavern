@@ -61,8 +61,20 @@ namespace Tavern
             if (S.fallen.Count > 0)
             {
                 y = Section(y + 10, "Memorial Wall");
-                foreach (var f in S.fallen)
-                    y += Txt(24, y, LW - 48, "† <b>" + f.name + "</b>, " + f.cls + " Lv " + f.level + " — fell at " + f.quest, sSmall) + 6;
+                bool rev = Wonders.CanRevive(S);
+                if (Wonders.Lv(S, Wonders.Cathedral) >= Wonders.Stages)
+                    y += Txt(24, y, LW - 48, rev ? "<color=#FFE08A>The Cathedral can bring one hero back today.</color>" : "<color=#C9B79A>The Cathedral can bring a hero back once a day" + (Sim.FreeRoom(S) < 0 ? " (needs a free room)" : "") + ".</color>", sSmall) + 8;
+                for (int fi = 0; fi < S.fallen.Count; fi++)
+                {
+                    var f = S.fallen[fi];
+                    float th = Txt(24, y, LW - (rev ? 230 : 48), "† <b>" + f.name + "</b>, " + f.cls + " Lv " + f.level + " — fell at " + f.quest, sSmall);
+                    if (rev && Btn(L(LW - 200, y - 4, 190, 56), "Bring back", sBtnG))
+                    {
+                        var back = Wonders.Revive(S, fi);
+                        if (back != null) { Toast(back.Name + " walks out of the Cathedral, alive!"); Sfx.I.Play("bell", 0.8f); S.Save(); break; }
+                    }
+                    y += Mathf.Max(th, rev ? 56 : 0) + 6;
+                }
             }
             y = MentorsSection(y);
             EndPanel(y);

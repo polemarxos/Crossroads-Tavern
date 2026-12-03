@@ -346,6 +346,7 @@ namespace Tavern
                 if (p.x > -7.0f && p.x < 10.8f && p.z < 7.5f) continue;                      // building, pit, forge
                 if (p.x < -11.4f && p.z < -1.2f) continue;                                    // stable meadow
                 if (p.x < -11.6f && p.z > 2.9f && p.z < 8.6f) continue;                       // training yard
+                if (WonderClear(p)) continue;                                                 // wonder plots
                 if (Mathf.Abs(p.x - Cross.x) < 2.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 2.0f)) continue; // roads
                 bool pine = reg.snow || r.NextDouble() < 0.35;
                 var m = Kit.TRS(p, (float)r.NextDouble() * 360, 1f + (float)r.NextDouble() * 0.4f);
@@ -360,6 +361,7 @@ namespace Tavern
                 if (p.x > -6.5f && p.x < 6f && p.z < 6.5f) continue;
                 if (p.x < -11.4f && p.z < -1.2f) continue;
                 if (p.x < -11.6f && p.z > 2.9f && p.z < 8.6f) continue;
+                if (WonderClear(p)) continue;
                 if (Mathf.Abs(p.x - Cross.x) < 1.3f) continue;
                 if (reg.biome == 3 && r.NextDouble() < 0.5) { Grave(mb, p, r.Next()); continue; }
                 if (r.NextDouble() < (reg.biome == 2 ? 0.7 : 0.4)) Kit.Rock(mb, Kit.TRS(p, 0, 1), r.Next(), 0.4f + (float)r.NextDouble() * 0.5f);
@@ -430,6 +432,7 @@ namespace Tavern
                     if (p.x < -11.6f && p.z < -1.6f) continue;
                     if (Mathf.Abs(p.x - Cross.x) < 1.2f || (p.x < -5 && Mathf.Abs(p.z - Cross.z) < 1.1f)) continue;
                     if (p.x > 6f && p.x < 10.2f && p.z > 0.2f && p.z < 4.2f) continue;
+                    if (WonderClear(p)) continue;
                     Kit.Grass(gm, p, r.Next(), gc);
                 }
                 var go = Obj(world, "Grass", gm.Build("grass"));
@@ -1399,7 +1402,7 @@ namespace Tavern
             var s = S;
             float dt = Time.deltaTime;
 
-            int rk = s.region + (Festival.Active ? 100 : 0);
+            int rk = s.region + (Festival.Active ? 100 : 0) + Wonders.StartedMask(s) * 1000;
             if (regionKey != rk)
             {
                 regionKey = rk;

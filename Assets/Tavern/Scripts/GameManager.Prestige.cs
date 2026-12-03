@@ -25,7 +25,7 @@ namespace Tavern
             var best = Sim.BestHero(S);
             l.Add("<color=#9BE07A>You keep:</color> " + (best != null ? "<b>" + best.Name + "</b> (your best hero) with their gear, " : "") +
                   "the Royal Treasury bonuses, Legends, tavern rank, achievements, decorations, daily streak and goals, mentors, the bestiary, the Quest Master, Steward and Counting House, hourglasses, Snowflakes and festival keepsakes, your tavern's name and sign.");
-            l.Add("<color=#FF9A6B>You lose:</color> gold, rooms and every building upgrade, the other heroes, the stash, horses, caravans, the yard and staff.");
+            l.Add("<color=#FF9A6B>You lose:</color> gold, rooms and every building upgrade, the Tavern Wonders, the other heroes, the stash, horses, caravans, the yard and staff.");
             return l;
         }
 

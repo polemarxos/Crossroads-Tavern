@@ -8,7 +8,7 @@ namespace Tavern
     [Serializable]
     public class Stats
     {
-        public int questsWon, questsLost, bounties, floors, requests, events, hires, itemsFound, rares, epics, legendaries, mythics, caravans, upgrades, salvaged, itemsSold, merchantBuys, cooked, petsFound, setsDone, seasonal, smithUps;
+        public int questsWon, questsLost, bounties, floors, requests, events, hires, itemsFound, rares, epics, legendaries, mythics, caravans, upgrades, salvaged, itemsSold, merchantBuys, cooked, petsFound, setsDone, seasonal, smithUps, wonderStages;
         public double tips;
     }
 

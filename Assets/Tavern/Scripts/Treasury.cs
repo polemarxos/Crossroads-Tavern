@@ -76,7 +76,7 @@ namespace Tavern
             // two Epics (one fits a hero's class), two Legendaries, and one more: Mythic one day in four
             var classes = new List<int>();
             foreach (var h in s.heroes) if (!classes.Contains((int)h.cls)) classes.Add((int)h.cls);
-            int[] rar = { 3, 3, 4, 4, r.NextDouble() < 0.25 ? 5 : 4 };
+            int[] rar = { 3, 3, 4, 4, r.NextDouble() < 0.25 || Wonders.TowerDone(s) ? 5 : 4 };
             for (int i = 0; i < rar.Length; i++)
             {
                 int pref = classes.Count > 0 && (i == 0 || i == 2) ? classes[r.Next(classes.Count)] : -1;
