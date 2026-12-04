@@ -66,7 +66,7 @@ namespace Tavern
 
         public static double Seconds(int route) => Secs[route];
         public static double Invest(State s, int route) => Math.Floor(Math.Max(200 * Sim.CM(s), Sim.Income(s) * Secs[route] * 0.25));
-        public static double Return(State s, int route) => Math.Floor(Invest(s, route) * Mul[route] * Wonders.CaravanMul(s));
+        public static double Return(State s, int route) => Math.Floor(Invest(s, route) * Mul[route] * Wonders.CaravanMul(s) * Rank.CaravanMul(s));
         public static float RiskOf(State s, int route, bool escorted) => (float)(Risk[route] * (escorted ? 0.2 : 1.0) * Staff.LossMul(s));
         public static int Wagons(State s) => s.wagons + Wonders.ExtraWagon(s);
         public static bool Free(State s) => s.caravans.Count < Wagons(s);
@@ -99,7 +99,7 @@ namespace Tavern
                 s.caravans.Remove(c);
                 var r = new System.Random(c.seed);
                 var esc = c.escort != 0 ? s.HeroById(c.escort) : null;
-                double back = Math.Floor(c.invest * Mul[c.route] * Wonders.CaravanMul(s) * (0.9 + r.NextDouble() * 0.25));
+                double back = Math.Floor(c.invest * Mul[c.route] * Wonders.CaravanMul(s) * Rank.CaravanMul(s) * (0.9 + r.NextDouble() * 0.25));
                 bool raided = r.NextDouble() < Risk[c.route] * (esc != null ? 0.2 : 1.0) * Staff.LossMul(s);
                 string msg;
                 if (raided) { back = Math.Floor(back * 0.35); msg = "Bandits raided the caravan from the " + Route[c.route].ToLower() + "! Only " + Num.F(back) + " gold was saved."; }

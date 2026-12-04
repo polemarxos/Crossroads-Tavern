@@ -106,7 +106,7 @@ namespace Tavern
             if (h.Female && h.cls != HeroClass.Ranger && h.cls != HeroClass.Rogue && h.cls != HeroClass.Cleric)
                 Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.62f, 0.1f)), 7, 0.17f, 0.21f, 0.42f, hair, 0.06f, 40);
             else if (h.Female) Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 0.7f, -0.02f)), 6, 0.2f, 0.22f, 0.16f, hair, 0.06f, 41);
-            if (pet >= 0) Pet(mb, pet, new Vector3(0.55f, 0, -0.25f));
+            if (pet >= 0) Pet(mb, pet, new Vector3(0.55f, 0, -0.25f), h.petStage);
             if (wounded)
             {
                 Kit.Cone(mb, Matrix4x4.Translate(new Vector3(0, 1.06f, 0)), 8, 0.235f, 0.235f, 0.07f, Color.white, 0.03f, 14);
@@ -131,24 +131,29 @@ namespace Tavern
         }
 
         /// <summary>A small pet next to its hero.</summary>
-        static void Pet(MB mb, int pet, Vector3 at)
+        static void Pet(MB mb, int pet, Vector3 at, int stage = 0)
         {
             Color c = Pets.Col[pet];
+            float grow = 1f + 0.3f * stage;
+            if (stage >= 2) c = Color.Lerp(c, pet == 0 ? Pal.H("DDE6F5") : pet == 2 ? Pal.H("2A2330") : pet == 4 ? Pal.H("E3B04A") : c, 0.6f);
             if (pet == 1 || pet == 3)
-            {   // raven / owl on a little perch
-                Kit.Cone(mb, Matrix4x4.Translate(at), 5, 0.04f, 0.03f, 0.45f, Pal.H("6B4423"), 0.05f, 1);
-                Kit.Ico(mb, Kit.TRS(at + new Vector3(0, 0.58f, 0), Quaternion.identity, new Vector3(0.13f, 0.16f, 0.13f)), 1, c, 0.04f, 0.06f, 2);
-                Kit.Ico(mb, Kit.TRS(at + new Vector3(0, 0.76f, -0.02f), Quaternion.identity, Vector3.one * 0.09f), 1, c, 0.03f, 0.05f, 3);
-                Kit.Cone(mb, Kit.TRS(at + new Vector3(0, 0.75f, -0.1f), Quaternion.Euler(-90, 0, 0), Vector3.one), 4, 0.025f, 0f, 0.07f, Pal.H("E3A23A"), 0f, 4);
-                if (pet == 3) { Kit.Box(mb, Matrix4x4.Translate(at + new Vector3(-0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); Kit.Box(mb, Matrix4x4.Translate(at + new Vector3(0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); }
+            {   // raven / owl on a little perch (bigger as it grows)
+                var bm = Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * grow);
+                Kit.Cone(mb, bm, 5, 0.04f, 0.03f, 0.45f, Pal.H("6B4423"), 0.05f, 1);
+                Kit.Ico(mb, bm * Matrix4x4.TRS(new Vector3(0, 0.58f, 0), Quaternion.identity, new Vector3(0.13f, 0.16f, 0.13f)), 1, c, 0.04f, 0.06f, 2);
+                Kit.Ico(mb, bm * Matrix4x4.TRS(new Vector3(0, 0.76f, -0.02f), Quaternion.identity, Vector3.one * 0.09f), 1, c, 0.03f, 0.05f, 3);
+                Kit.Cone(mb, bm * Matrix4x4.TRS(new Vector3(0, 0.75f, -0.1f), Quaternion.Euler(-90, 0, 0), Vector3.one), 4, 0.025f, 0f, 0.07f, Pal.H("E3A23A"), 0f, 4);
+                if (pet == 3) { Kit.Box(mb, bm * Matrix4x4.Translate(new Vector3(-0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); Kit.Box(mb, bm * Matrix4x4.Translate(new Vector3(0.04f, 0.79f, -0.08f)), Vector3.one * 0.03f, Pal.H("FFD36B")); }
+                if (stage >= 2) Kit.Box(mb, bm * Matrix4x4.Translate(new Vector3(0, 0.88f, 0)), new Vector3(0.12f, 0.03f, 0.12f), Pal.H("FFD36B"));   // a tiny crown
                 return;
             }
-            float s = pet == 4 ? 0.7f : pet == 5 ? 1.15f : 1f;
+            float s = (pet == 4 ? 0.7f : pet == 5 ? 1.15f : 1f) * grow;
             var m = Matrix4x4.TRS(at, Quaternion.Euler(0, -30, 0), Vector3.one * s);
             Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.2f, 0)), new Vector3(0.2f, 0.16f, pet == 4 ? 0.5f : 0.38f), c);
             for (int k = 0; k < 4; k++) Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(k % 2 == 0 ? -0.07f : 0.07f, 0.06f, k < 2 ? -0.13f : 0.13f)), new Vector3(0.05f, 0.12f, 0.05f), c * 0.85f);
             Kit.Ico(mb, m * Matrix4x4.TRS(new Vector3(0, 0.32f, -0.22f), Quaternion.identity, Vector3.one * 0.11f), 1, c, 0.03f, 0.05f, 5);
             Kit.Cone(mb, m * Matrix4x4.TRS(new Vector3(0, 0.28f, 0.2f), Quaternion.Euler(60, 0, 0), Vector3.one), 4, 0.04f, 0.01f, 0.25f, c, 0.05f, 6);
+            if (stage >= 2) Kit.Box(mb, m * Matrix4x4.Translate(new Vector3(0, 0.27f, -0.15f)), new Vector3(0.22f, 0.04f, 0.06f), Pal.H("FFD36B"));   // a golden collar
             for (int k = 0; k < 2; k++) Kit.Cone(mb, m * Matrix4x4.Translate(new Vector3(k == 0 ? -0.06f : 0.06f, 0.4f, -0.22f)), 3, 0.035f, 0f, 0.09f, c * 0.8f, 0.05f, 7 + k);
             if (pet == 5)
             {   // little wings and a glowing belly

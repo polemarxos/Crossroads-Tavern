@@ -188,6 +188,7 @@ namespace Tavern
         {
             if (h.level < MinLevel || !h.Home || s.mentors.Count >= Max) return false;
             Gear.Unequip(s, h);
+            Fame.Add(s, h, "Retired as a mentor");
             Bonds.Forget(s, h.id);
             s.heroes.Remove(h);
             s.mentors.Add(new Mentor { name = h.Name, cls = ClassInfo.Name(h.cls), clsId = (int)h.cls, level = h.level });

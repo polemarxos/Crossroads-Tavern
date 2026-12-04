@@ -149,7 +149,7 @@ namespace Tavern
         static readonly double[] Rate = { 0.6, 0.7, 0.8, 0.9, 1.0 };
         static readonly double[] CapH = { 8, 12, 24, 36, 48 };
         public static double OfflineRate(State s) => Rate[Mathf.Clamp(s.ledger, 0, MaxLevel)];
-        public static double OfflineCap(State s) => CapH[Mathf.Clamp(s.ledger, 0, MaxLevel)] * 3600;
+        public static double OfflineCap(State s) => (CapH[Mathf.Clamp(s.ledger, 0, MaxLevel)] + Rank.OfflineHours(s)) * 3600;
         public static double NextRate(State s) => Rate[Mathf.Clamp(s.ledger + 1, 0, MaxLevel)];
         public static double NextCapH(State s) => CapH[Mathf.Clamp(s.ledger + 1, 0, MaxLevel)];
         public static double Cost(State s) => Math.Floor(5000 * Math.Pow(4, s.ledger) * Sim.CM(s));

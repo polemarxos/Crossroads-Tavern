@@ -50,7 +50,7 @@ namespace Tavern
                 Card("hero" + h.id, y, "_", h.Name, new[]
                 {
                     "<color=#" + ClassInfo.Hex(h.cls) + ">" + ClassInfo.Name(h.cls) + "</color> · Lv <b>" + h.level + "</b> · power <b>" + Num.F(Sim.Power(h)) + "</b>",
-                    stat + " · gear " + slots + "/3" + (h.pet >= 0 ? " · " + Pets.Name[h.pet] : "") + (pend ? "  <color=#FFD36B><b>New skill!</b></color>" : ""),
+                    stat + " · gear " + slots + "/3" + (h.pet >= 0 ? " · " + Pets.NameOf(h) : "") + (pend ? "  <color=#FFD36B><b>New skill!</b></color>" : ""),
                     BAR,
                 }, 170, out float ch, pend ? sCardHi : sCard);
                 Portrait(h, L(10, y + ch / 2 - 34, 68, 68));
@@ -77,6 +77,7 @@ namespace Tavern
                 }
             }
             y = MentorsSection(y);
+            y = FameSection(y);
             EndPanel(y);
         }
 
@@ -97,7 +98,7 @@ namespace Tavern
                 h.quirk == Quirk.None ? "No quirk" : "<b>" + h.quirk + "</b>: " + QuirkInfo.Desc(h.quirk),
                 "Quests won " + h.wins + " of " + h.quests,
                 ClassInfo.Role(h.cls).Length > 0 ? "<color=#" + ClassInfo.Hex(h.cls) + ">" + ClassInfo.Name(h.cls) + ": " + ClassInfo.Role(h.cls) + "</color>" : null,
-                h.pet >= 0 ? "Pet: <b>" + Pets.Name[h.pet] + "</b> <color=#9BE07A>" + Pets.Desc[h.pet] + "</color>" : "No pet yet. Heroes sometimes bring one home from a won quest.",
+                h.pet >= 0 ? "Pet: <b>" + Pets.NameOf(h) + "</b> <color=#9BE07A>" + Pets.DescOf(h) + "</color>  <color=#C9B79A>(" + Pets.Progress(h) + ")</color>" : "No pet yet. Heroes sometimes bring one home from a won quest.",
             }, 10, out float sh);
             Portrait(h, L(10, y + 14, 68, 68));
             Bar(L(84, Slot("hd_stats", 0), LW - 120, 14), maxed ? 1 : h.xp / (float)Sim.XpNeed(h.level), cBlue);

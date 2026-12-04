@@ -1309,7 +1309,7 @@ namespace Tavern
             {
                 if (h.status == 1 || h.status == 3 || h.room < 0) continue;
                 seen.Add(h.id);
-                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7 + (h.pet + 1) * 100000 + (S.rooms[h.room] + 1) * 10000000;
+                int key = h.room * 1000 + h.level * 3 + h.status + (int)h.cls * 7 + (h.pet + 1) * 100000 + (S.rooms[h.room] + 1) * 10000000 + h.petStage * 300000000;
                 if (heroFigs.TryGetValue(h.id, out var f) && f.key == key) continue;
                 if (f != null) Destroy(f.go);
                 var o = RoomOrigin(h.room);

@@ -26,6 +26,7 @@ namespace Tavern
         public int pet = -1;
         public int personal;        // personal quest step 0..3
         public int gender;          // 0 unknown (old saves), 1 male, 2 female
+        public int petQuests, petStage;   // pet evolution: quests won together, stage 0..2
         public double sparAt;       // training yard: next spar allowed
         public bool Female => gender == 2;
 
@@ -164,6 +165,13 @@ namespace Tavern
         public int wonderBuild = -1, towerDay, reviveDay;
         public double wonderStart, wonderEnd;
 
+        // ---- 0.14.0: rank 100, hall of fame ----
+        public int rankGlassWeek;
+        public List<Statue> statues = new List<Statue>();
+        public bool hofInit;
+        public double bestRunGold;
+        public int bestRep, mostQuests, petsEvolved;
+
         const string Key = "tavern_save_v1";
 
         public static State Load()
@@ -214,6 +222,8 @@ namespace Tavern
             if (treasury == null || treasury.Length < 4) { var t = new int[4]; if (treasury != null) Array.Copy(treasury, t, treasury.Length); treasury = t; }
             if (bazaarGear == null) bazaarGear = new List<Item>();
             if (wonders == null || wonders.Length < 4) wonders = new int[4];
+            if (statues == null) statues = new List<Statue>();
+            Fame.Init(this);
             if (!warpGift) { warpGift = true; warp1 += 3; warp4 += 1; }   // a welcome gift for the idle update
             foreach (var h in heroes) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;
             foreach (var h in candidates) if (h.gender == 0) h.gender = Names.IsFemale(h.first) ? 2 : 1;

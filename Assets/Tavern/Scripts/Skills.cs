@@ -121,14 +121,15 @@ namespace Tavern
             {
                 Sets.Apply(s, h, m);
                 float own = m.heroPower.TryGetValue(h.id, out var o) ? o : 0f;
+                float pk = Pets.StageMul(h.petStage);
                 switch (h.pet)
                 {
-                    case 0: own += 0.08f; break;
-                    case 1: m.gold += 0.1f; break;
-                    case 2: m.success += 0.03f; break;
-                    case 3: m.xp += 0.15f; break;
-                    case 4: m.loot += 0.15f; break;
-                    case 5: own += 0.1f; m.success += 0.05f; break;
+                    case 0: own += 0.08f * pk; break;
+                    case 1: m.gold += 0.1f * pk; break;
+                    case 2: m.success += 0.03f * pk; break;
+                    case 3: m.xp += 0.15f * pk; break;
+                    case 4: m.loot += 0.15f * pk; break;
+                    case 5: own += 0.1f * pk; m.success += 0.05f * pk; break;
                 }
                 m.heroPower[h.id] = own;
             }
@@ -136,7 +137,9 @@ namespace Tavern
             Stable.Apply(s, party, m);
             m.xp += Mentors.Xp(s);
             m.gold += Bestiary.Gold(s);
-            m.partyPower += Festival.Power(s) + Treasury.Power(s) + Wonders.Power(s);
+            m.partyPower += Festival.Power(s) + Treasury.Power(s) + Wonders.Power(s) + Rank.Power(s);
+            m.xp += Rank.Xp(s);
+            m.partyPower += Fame.Power(s);
             m.deathMul *= Wonders.DeathMul(s);
             m.healMul *= Wonders.HealMul(s);
             m.xp += Wonders.Xp(s);

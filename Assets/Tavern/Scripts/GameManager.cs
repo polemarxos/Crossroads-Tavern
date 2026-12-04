@@ -78,7 +78,13 @@ namespace Tavern
             if (achT <= 0f) { achT = 0.5f; Achievements.Watch(S); }
             foreach (var a in Achievements.Unlocked) { Toast("Achievement: <b>" + a + "</b>! Claim it in MORE."); Sfx.I.Play("level", 0.5f); }
             Achievements.Unlocked.Clear();
-            foreach (int r in Rank.RankUps) { Toast("Tavern rank " + r + "! <b>" + Rank.Title(r) + "</b>"); Sfx.I.Play("win", 0.5f); lbDirty = true; }
+            foreach (int r in Rank.RankUps)
+            {
+                Toast("Tavern rank " + r + "! <b>" + Rank.Title(r) + "</b>"); Sfx.I.Play("win", 0.5f); lbDirty = true;
+                foreach (var pk in Rank.Perks) if (pk.rank == r) Toast("New perk: " + pk.perk);
+                string chest = Rank.Chest(S, r);
+                if (chest != null) { Toast("Rank chest: " + chest); Sfx.I.Play("chest", 0.6f); }
+            }
             Rank.RankUps.Clear();
             NetUpdate(Time.unscaledDeltaTime);
             LifeUpdate(Time.unscaledDeltaTime);

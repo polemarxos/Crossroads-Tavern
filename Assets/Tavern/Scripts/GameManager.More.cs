@@ -31,18 +31,20 @@ namespace Tavern
 
         float ProgressTab(float y)
         {
-            Card("rank", y, "trophy", Rank.Title(S.rank) + "  ·  rank " + S.rank, new[]
+            bool maxed = S.rank >= Rank.Max;
+            Card("rank", y, "trophy", Rank.Title(S.rank) + "  ·  rank " + S.rank + " / " + Rank.Max, new[]
             {
-                Num.F(S.rankXp) + " / " + Num.F(Rank.Need(S.rank)) + " XP  ·  +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold",
+                maxed ? "<color=#FFD36B><b>The highest rank there is!</b></color>  ·  +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold" : Num.F(S.rankXp) + " / " + Num.F(Rank.Need(S.rank)) + " XP  ·  +" + Mathf.RoundToInt((float)Rank.GoldBonus(S) * 100) + "% gold",
                 BAR,
-                "Everything you do earns rank XP: quests, floors, requests, upgrades, achievements. Your rank stays when you sell.",
+                "Everything you do earns rank XP: quests, floors, requests, upgrades, achievements. Every rank gives +2% gold, every 5th rank from 25 opens a chest, and your rank stays when you sell.",
             }, 10, out float h);
-            Bar(L(84, Slot("rank", 0), LW - 120, 18), (float)(S.rankXp / Rank.Need(S.rank)), cGold);
+            Bar(L(84, Slot("rank", 0), LW - 120, 18), maxed ? 1f : (float)(S.rankXp / Rank.Need(S.rank)), cGold);
             y += h + 10;
             foreach (var p in Rank.Perks)
             {
                 bool got = S.rank >= p.rank;
-                y += Txt(24, y, LW - 48, (got ? "<color=#9BE07A>✓ " : "<color=#8A7E74>") + "Rank " + p.rank + ": " + p.perk + "</color>", sSmall) + 4;
+                string chest = p.rank >= 25 && p.rank % 5 == 0 ? " + chest" : "";
+                y += Txt(24, y, LW - 48, (got ? "<color=#9BE07A>✓ " : "<color=#8A7E74>") + "Rank " + p.rank + ": " + p.perk + chest + "</color>", sSmall) + 4;
             }
             y += 10;
 

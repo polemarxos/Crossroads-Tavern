@@ -39,7 +39,7 @@ namespace Tavern
 
         // ---------------- income ----------------
         public static double BarIncome(State s) =>
-            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s)) * Festival.IncomeMul(s) * Treasury.GoldMul(s);
+            0.25 * s.bar * Math.Pow(2, s.bar / 25) * (1 + 0.15 * s.cellar) * (s.brewer ? 1.5 : 1) * CM(s) * RepMul(s) * (1 + Legends.Gold(s) + Rank.GoldBonus(s) + Decor.Sum(s, d => d.income)) * Buff(s) * DayTime.IncomeMul * Staff.BarMul(s) * Weather.IncomeMul(Weather.Now(s)) * Festival.IncomeMul(s) * Treasury.GoldMul(s) * Rank.CrownGold(s) * Fame.GoldMul(s);
 
         public static double Rent(State s)
         {
@@ -103,7 +103,7 @@ namespace Tavern
             return true;
         }
 
-        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul * Staff.TipMul(s);
+        public static double TapTip(State s) => (Math.Max(1, Income(s) * 1.0) + s.bar) * (1 + Decor.Sum(s, d => d.tip)) * DayTime.TipMul * Staff.TipMul(s) * Rank.TipMul(s);
         public static int Parties(State s) => s.board + Rank.ExtraBoard(s) + Wonders.ExtraParty(s);
 
         // ---------------- heroes ----------------
@@ -278,6 +278,7 @@ namespace Tavern
                     res.dead.Add(h.Name);
                     res.lines.Add("<color=#FF7A6B>" + h.Name + " fell in battle. Their gear was carried home.</color>");
                     s.fallen.Insert(0, new Fallen { name = h.Name, cls = ClassInfo.Name(h.cls), quest = q.name, level = h.level });
+                    Fame.Add(s, h, "Fell at " + q.name);
                     if (s.fallen.Count > 50) s.fallen.RemoveAt(s.fallen.Count - 1);
                     Gear.Unequip(s, h);
                     Bonds.Forget(s, h.id);
@@ -350,7 +351,7 @@ namespace Tavern
                 if (r.NextDouble() < 0.25 + m.loot + MealLoot[a.meal]) Drop(s, q, res.party, r, boost, res);
                 if (q.boss) Drop(s, q, res.party, r, boost + 1, res, null, Math.Max(2, Gear.RollRarity(r, boost)));
                 // Mythic: a small chance from region bosses, better in later regions
-                if (q.boss && a.kind == 0 && r.NextDouble() < 0.02 + 0.02 * s.region + Wonders.MythicBonus(s)) Drop(s, q, res.party, r, boost, res, null, 5);
+                if (q.boss && a.kind == 0 && r.NextDouble() < 0.02 + 0.02 * s.region + Wonders.MythicBonus(s) + Rank.Mythic(s)) Drop(s, q, res.party, r, boost, res, null, 5);
                 if (a.kind == 0 && q.boss && s.wins[a.quest] == 1) { res.firstBossWin = true; s.legendWins++; }
                 foreach (var h in res.party) h.status = 0;
                 res.legends = Legends.Check(s);
@@ -366,6 +367,7 @@ namespace Tavern
                     res.items.Add(gift);
                     if (!Gear.Add(s, gift)) res.lines.Add("Stash full: the " + gift.name + " was salvaged");
                 }
+                foreach (var h in res.party) { var grew = Pets.Grow(s, h); if (grew != null) res.lines.Add(grew); }
                 foreach (var h in res.party)
                     if (h.pet < 0)
                     {
@@ -486,7 +488,8 @@ namespace Tavern
                 legends = s.legends,
                 migrated = s.migrated,
                 flakes = s.flakes, flakesTotal = s.flakesTotal, festDay = s.festDay, festMask = s.festMask, giftDay = s.giftDay, giftsOpened = s.giftsOpened, festOwned = s.festOwned, festCharmYear = s.festCharmYear,
-                treasury = s.treasury, donated = s.donated,
+                treasury = s.treasury, donated = s.donated, rankGlassWeek = s.rankGlassWeek, statues = s.statues, hofInit = s.hofInit,
+                bestRunGold = s.bestRunGold, bestRep = s.bestRep, mostQuests = s.mostQuests, petsEvolved = s.petsEvolved,
                 autoCaravans = s.autoCaravans, autoSpar = s.autoSpar, autoServe = s.autoServe, autoQuests = s.autoQuests, personalDone = s.personalDone,
                 questMaster = s.questMaster, steward = s.steward, stewardOn = s.stewardOn, stewardMask = s.stewardMask, stewardReserve = s.stewardReserve, ledger = s.ledger,
                 warp1 = s.warp1, warp4 = s.warp4, warpsUsed = s.warpsUsed, warpGift = s.warpGift, notify = s.notify, repeatDefault = s.repeatDefault,

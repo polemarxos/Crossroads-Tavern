@@ -22,35 +22,76 @@ namespace Tavern
     // ------------------------------------------------------------------ tavern rank
     public static class Rank
     {
-        public static int Need(int rank) => Mathf.RoundToInt(120f * Mathf.Pow(1.32f, rank));
+        public const int Max = 100;
+        /// <summary>Steep at first, then (after rank 15) a gentle linear climb so rank 100 is about a month of play.</summary>
+        public static int Need(int rank) => rank <= 15 ? Mathf.RoundToInt(120f * Mathf.Pow(1.32f, rank)) : Mathf.RoundToInt(120f * Mathf.Pow(1.32f, 15) + 600f * (rank - 15));
 
         public static readonly string[] Titles =
         {
             "Barkeep", "Innkeeper", "Host of the Crossroads", "Friend of Heroes", "Master Brewer", "Keeper of Tales",
             "Patron of Guilds", "Lord of the Inn", "Legendary Host", "Tavern Royalty",
         };
-        public static string Title(int rank) => Titles[Mathf.Clamp(rank / 3, 0, Titles.Length - 1)];
+        static readonly string[] HighTitles = { "Baron of the Crossroads", "Viscount of Ale", "Count of Hearths", "Marquis of Tales", "Duke of the Road", "Prince of Taverns", "King of the Crossroads", "The Eternal Host" };
+        public static string Title(int rank) => rank >= 30 ? HighTitles[Mathf.Clamp((rank - 30) / 10, 0, HighTitles.Length - 1)] : Titles[Mathf.Clamp(rank / 3, 0, Titles.Length - 1)];
 
         /// <summary>Every rank: +2% gold. Milestones unlock perks.</summary>
         public static double GoldBonus(State s) => 0.02 * s.rank;
         public static int ExtraCandidates(State s) => s.rank >= 5 ? 1 : 0;
-        public static int ExtraStash(State s) => s.rank >= 10 ? 20 : s.rank >= 4 ? 10 : 0;
-        public static float QuestSpeed(State s) => s.rank >= 15 ? 0.1f : s.rank >= 8 ? 0.05f : 0f;
-        public static int ExtraBoard(State s) => s.rank >= 20 ? 1 : 0;
+        public static int ExtraStash(State s) => s.rank >= 55 ? 90 : s.rank >= 30 ? 50 : s.rank >= 10 ? 20 : s.rank >= 4 ? 10 : 0;
+        public static float QuestSpeed(State s) => s.rank >= 60 ? 0.2f : s.rank >= 35 ? 0.15f : s.rank >= 15 ? 0.1f : s.rank >= 8 ? 0.05f : 0f;
+        public static int ExtraBoard(State s) => (s.rank >= 20 ? 1 : 0) + (s.rank >= 50 ? 1 : 0) + (s.rank >= 80 ? 1 : 0);
+        public static float Power(State s) => s.rank >= 85 ? 0.15f : s.rank >= 65 ? 0.1f : s.rank >= 40 ? 0.05f : 0f;
+        public static double TipMul(State s) => s.rank >= 25 ? 1.25 : 1.0;
+        public static double OfflineHours(State s) => s.rank >= 45 ? 12 : 0;
+        public static double CaravanMul(State s) => s.rank >= 75 ? 1.2 : 1.0;
+        public static float Xp(State s) => s.rank >= 90 ? 0.2f : 0f;
+        public static double Mythic(State s) => s.rank >= 95 ? 0.03 : 0;
+        public static double CrownGold(State s) => s.rank >= 100 ? 1.5 : 1.0;
+
+        /// <summary>A 4-hour hourglass every Monday from rank 70.</summary>
+        public static bool WeeklyGlass(State s)
+        {
+            if (s.rank < 70) return false;
+            int wk = (Sim.Today() + 3) / 7;   // weeks change on Monday
+            if (s.rankGlassWeek == wk) return false;
+            s.rankGlassWeek = wk;
+            Warps.Give(s, 1);
+            return true;
+        }
+
+        /// <summary>Every 5 ranks from 25: a chest with gold and gear (hourglasses at 25/50/75/100).</summary>
+        public static string Chest(State s, int rank)
+        {
+            if (rank < 25 || rank % 5 != 0) return null;
+            double g = Math.Floor(Math.Max(5000 * Sim.CM(s), Sim.Income(s) * 600 * (1 + rank / 25)));
+            Sim.AddGold(s, g);
+            var it = Gear.Make(s, Goals.TopPower(s), new System.Random(), 2, rank >= 90 ? 5 : rank >= 50 ? 4 : 3);
+            Gear.Add(s, it);
+            string extra = "";
+            if (rank % 25 == 0) { Warps.Give(s, 1, rank / 25); extra = ", " + (rank / 25) + "× 4-hour hourglass"; }
+            return "+" + Num.F(g) + " gold, " + Gear.Colored(it) + extra;
+        }
 
         public static readonly (int rank, string perk)[] Perks =
         {
             (2, "Decorations shop: more items"), (4, "+10 stash space"), (5, "A fourth adventurer can wait at the door"),
             (6, "Decorations shop: rare items"), (8, "Quests 5% faster"), (10, "+20 stash space"),
             (12, "Decorations shop: legendary items"), (15, "Quests 10% faster"), (20, "+1 party out at a time"),
+            (25, "Tips +25%"), (30, "+30 more stash space"), (35, "Quests 15% faster"), (40, "+5% hero power"),
+            (45, "Offline earnings pile up 12 hours longer"), (50, "+1 more party"), (55, "+40 more stash space"),
+            (60, "Quests 20% faster"), (65, "+10% hero power"), (70, "A free 4-hour hourglass every Monday"),
+            (75, "Caravans +20% profit"), (80, "+1 more party"), (85, "+15% hero power"), (90, "+20% quest XP"),
+            (95, "+3% Mythic chance from bosses"), (100, "The Crown: +50% gold from everything"),
         };
 
         public static readonly List<int> RankUps = new List<int>();
 
         public static void Add(State s, double xp)
         {
+            if (s.rank >= Max) { s.rankXp = 0; return; }
             s.rankXp += xp;
-            while (s.rankXp >= Need(s.rank)) { s.rankXp -= Need(s.rank); s.rank++; RankUps.Add(s.rank); }
+            while (s.rank < Max && s.rankXp >= Need(s.rank)) { s.rankXp -= Need(s.rank); s.rank++; RankUps.Add(s.rank); }
+            if (s.rank >= Max) s.rankXp = 0;
         }
     }
 
@@ -110,6 +151,10 @@ namespace Tavern
             A("Time Bender", "Use {0} hourglasses", s => s.warpsUsed, 1, 10, 40),
             A("Hands Off", "Let the Quest Master run {0} quests", s => s.autoQuests, 10, 100, 500),
             A("Winter Wonder", "Collect {0} Snowflakes", s => s.flakesTotal, 50, 200, 600),
+            A("Monument Builder", "Finish {0} wonder stages", s => s.st.wonderStages, 5, 10, 20),
+            A("They Grow Up So Fast", "Evolve {0} pets", s => s.petsEvolved, 1, 4, 10),
+            A("Hall of Heroes", "Raise {0} statues", s => s.statues.Count, 1, 5, 15),
+            A("Royalty", "Reach tavern rank {0}", s => s.rank, 50, 75, 100),
         };
 
         static double MaxHeroLevel(State s) { int m = 0; foreach (var h in s.heroes) m = Math.Max(m, h.level); return Math.Max(m, s.bestLevel); }
@@ -209,6 +254,41 @@ namespace Tavern
     public static class Pets
     {
         public static readonly string[] Name = { "Wolf Pup", "Raven", "Tabby Cat", "Snowy Owl", "Ferret", "Baby Dragon" };
+        static readonly string[][] Evolved =
+        {
+            new[] { "Wolf Pup", "Dire Wolf", "Moon Wolf" }, new[] { "Raven", "Storm Raven", "Night Herald" }, new[] { "Tabby Cat", "Lynx", "Shadow Panther" },
+            new[] { "Snowy Owl", "Great Owl", "Elder Owl" }, new[] { "Ferret", "Treasure Ferret", "Gilded Mink" }, new[] { "Baby Dragon", "Drake", "Elder Dragon" },
+        };
+        public static readonly int[] EvolveAt = { 0, 25, 100 };
+        public static float StageMul(int stage) => stage >= 2 ? 2.2f : stage == 1 ? 1.6f : 1f;
+        public static string NameOf(Hero h) => h.pet < 0 ? "" : Evolved[h.pet][Mathf.Clamp(h.petStage, 0, 2)];
+        public static string DescOf(Hero h)
+        {
+            if (h.pet < 0) return "";
+            float k = StageMul(h.petStage);
+            switch (h.pet)
+            {
+                case 0: return "+" + Mathf.RoundToInt(8 * k) + "% power";
+                case 1: return "+" + Mathf.RoundToInt(10 * k) + "% quest gold";
+                case 2: return "+" + Mathf.RoundToInt(3 * k) + "% success";
+                case 3: return "+" + Mathf.RoundToInt(15 * k) + "% XP";
+                case 4: return "+" + Mathf.RoundToInt(15 * k) + "% extra loot";
+                default: return "+" + Mathf.RoundToInt(10 * k) + "% power, +" + Mathf.RoundToInt(5 * k) + "% success";
+            }
+        }
+        public static string Progress(Hero h) => h.pet < 0 ? "" : h.petStage >= 2 ? "fully grown" : h.petQuests + "/" + EvolveAt[h.petStage + 1] + " quests to grow";
+
+        /// <summary>Counts a won quest; returns a line if the pet evolves.</summary>
+        public static string Grow(State s, Hero h)
+        {
+            if (h.pet < 0 || h.petStage >= 2) return null;
+            h.petQuests++;
+            if (h.petQuests < EvolveAt[h.petStage + 1]) return null;
+            string before = NameOf(h);
+            h.petStage++;
+            s.petsEvolved++;
+            return "<color=#8CE07A>" + h.first + "'s " + before + " grew into a <b>" + NameOf(h) + "</b>! (" + DescOf(h) + ")</color>";
+        }
         public static readonly string[] Desc = { "+8% power", "+10% quest gold", "+3% success", "+15% XP", "+15% extra loot", "+10% power, +5% success" };
         public static readonly Color[] Col = { Pal.H("8A8D91"), Pal.H("2B2B33"), Pal.H("D9934A"), Pal.H("F1F1F1"), Pal.H("A9773F"), Pal.H("C8483A") };
 

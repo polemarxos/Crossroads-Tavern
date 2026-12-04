@@ -13,6 +13,7 @@ namespace Tavern
             idleT -= dt;
             if (idleT > 0) return;
             idleT = 1f;
+            Fame.Track(S);
             // the Quest Master collects and re-sends repeating parties
             var restarted = new List<List<Hero>>();
             var done = QuestMaster.Cycle(S, Clock.Now, null, restarted);
@@ -26,6 +27,7 @@ namespace Tavern
             if (done.Count > 0) { Sfx.I.Play("coins", 0.4f); S.Save(); }
             foreach (var p in restarted) view.SendParty(p);
             if (Wonders.DailyGlass(S)) Toast("The Wizard Tower made you a 1-hour hourglass!");
+            if (Rank.WeeklyGlass(S)) Toast("Rank reward: a 4-hour hourglass for the new week!");
             foreach (var g in Auto.Serve(S, null)) Toast("Served " + g);
             if (Auto.Spar(S, null) > 0) Sfx.I.Play("hammer", 0.3f, 1.2f);
             // the steward spends spare gold, one purchase a second
